@@ -6,7 +6,6 @@ import {
   describeGame,
   DOMAIN_LABELS,
   LEARNING_GAME_LIST,
-  LEVEL_LABELS,
   levelsText,
   REAL_GAME_LIST,
 } from '@/components/games';
@@ -153,9 +152,6 @@ function ActivityCard({
             {item.categoryName ? <Badge>{item.categoryName}</Badge> : null}
             {isTemplate ? <Badge tone="success">من ألعاب المنصة</Badge> : null}
             {game && game.name !== item.title ? <Badge tone="accent">{game.name}</Badge> : null}
-            {game?.fixedLevel ? (
-              <Badge>{`المستوى: ${LEVEL_LABELS[game.fixedLevel].name}`}</Badge>
-            ) : null}
             {item.questionCount !== null ? (
               <Badge>{`${String(item.questionCount)} أسئلة`}</Badge>
             ) : null}
@@ -163,7 +159,7 @@ function ActivityCard({
           {game?.objective ? (
             <span className={styles.meta}>
               {`الهدف: ${game.objective}`}
-              {game.levels && !game.fixedLevel ? ` · يناسب: ${levelsText(game.levels)}` : ''}
+              {game.levels ? ` · يناسب: ${levelsText(game.levels)}` : ''}
             </span>
           ) : null}
           {item.isAssigned ? <span className={styles.assigned}>مُضاف إلى الخطة</span> : null}

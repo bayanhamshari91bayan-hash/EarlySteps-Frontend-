@@ -29,7 +29,7 @@ function renderNotes(childId = YOUSEF) {
   );
 }
 
-/** The file is three tabs (client revision 2026-12-11). */
+/** The file is four tabs (client revision 2026-12-11; the report tab added the same day). */
 async function openTab(name: string) {
   await userEvent.click(await screen.findByRole('tab', { name }));
 }
@@ -70,18 +70,45 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
     expect(within(activities).getByText('لم يكتمل بعد')).toBeInTheDocument();
     expect(within(activities).queryAllByRole('link')).toHaveLength(0);
     expect(within(activities).getByRole('button', { name: 'عرض النتيجة' })).toBeInTheDocument();
-    // 4. Three tabs: plan (selected), notes, the child's answers (client revision 2026-12-11).
+    // 4. Four tabs: plan (selected), notes, the child's answers, the specialist's report.
     const tabs = within(screen.getByRole('tablist', { name: 'ملف الطفل' })).getAllByRole('tab');
     expect(tabs.map((item) => item.textContent)).toEqual([
       'الخطة التدريبية',
       'ملاحظات المعلم',
       'إجابات الطفل',
+      'تقرير الأخصائي',
     ]);
     await openTab('ملاحظات المعلم');
     expect(screen.getByRole('region', { name: 'ملاحظات المعلم' })).toBeInTheDocument();
-    // No overview / initial-assessment / reports for the teacher.
+    // No overview / initial-assessment for the teacher.
     expect(screen.queryByText('التقييم المبدئي')).not.toBeInTheDocument();
-    expect(screen.queryByText(/التقارير|التقرير/)).not.toBeInTheDocument();
+  });
+
+  it("shows the specialist's report read-only in its own tab (2026-12-11)", async () => {
+    renderNotes();
+    await openTab('تقرير الأخصائي');
+
+    const panel = await screen.findByRole('region', { name: 'تقرير الأخصائي' });
+    expect(await within(panel).findByText('تقرير متابعة')).toBeInTheDocument();
+    expect(within(panel).getByText(/بقلم: أ\. ليلى حسن/)).toBeInTheDocument();
+    expect(within(panel).getByText('تمييز الحروف المتشابهة في الشكل.')).toBeInTheDocument();
+    expect(within(panel).getByText('قراءة قصة مصوّرة 10 دقائق يومياً.')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'تحميل PDF' })).toBeInTheDocument();
+    // Read-only: no edit or delete for the teacher.
+    expect(within(panel).queryByRole('link', { name: /تعديل/ })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /حذف/ })).not.toBeInTheDocument();
+  });
+
+  it('tells the teacher when the specialist has not written a report yet', async () => {
+    server.use(
+      http.get(apiUrl('Reports/child/:childId'), () =>
+        HttpResponse.json({ message: ' لا يوجد تقرير .' }, { status: 404 }),
+      ),
+    );
+    renderNotes();
+    await openTab('تقرير الأخصائي');
+
+    expect(await screen.findByText('لم يكتب الأخصائي تقريراً لهذا الطفل بعد.')).toBeInTheDocument();
   });
 
   it('gives the teacher read-only performance context and no specialist actions', async () => {
@@ -97,7 +124,9 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
     expect(screen.queryByRole('button', { name: 'إضافة نشاط' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^إزالة/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('اختر المعلم')).not.toBeInTheDocument();
-    expect(screen.queryByText(/تقرير/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /تعديل التقرير|إضافة تقرير/ }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows no initial assessment to the teacher, even when the server allows reading it', async () => {

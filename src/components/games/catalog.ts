@@ -67,9 +67,14 @@ export function describeGame(slug: string | null | undefined): GameSummary | nul
   return null;
 }
 
-/** «تأسيسي (4–5 سنوات)، متوسط (6–7 سنوات)». */
+/**
+ * The ages a game suits, as one range: «4–7 سنوات». Level names are not shown (client request
+ * 2026-12-11: there are no levels in the product).
+ */
 export function levelsText(levels: readonly Difficulty[]): string {
-  return levels
-    .map((level) => `${LEVEL_LABELS[level].name} (${LEVEL_LABELS[level].ages})`)
-    .join('، ');
+  const bounds = levels.flatMap((level) =>
+    (LEVEL_LABELS[level].ages.match(/\d+/g) ?? []).map(Number),
+  );
+  if (bounds.length === 0) return '';
+  return `${String(Math.min(...bounds))}–${String(Math.max(...bounds))} سنوات`;
 }

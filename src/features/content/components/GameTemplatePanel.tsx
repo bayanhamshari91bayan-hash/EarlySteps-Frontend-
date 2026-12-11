@@ -1,8 +1,6 @@
 import { CircleAlert, CircleCheck, Gamepad2 } from 'lucide-react';
 
 import {
-  fixedLevel,
-  LEVEL_LABELS,
   levelsText,
   resolveGameTemplate,
   resolveLearningGame,
@@ -28,7 +26,6 @@ export interface GameTemplatePanelProps {
 export function GameTemplatePanel({ slug, questions }: GameTemplatePanelProps) {
   const learning = resolveLearningGame(slug);
   if (learning) {
-    const level = fixedLevel(slug, learning.slug);
     return (
       <Card as="section" className={styles.templatePanel} aria-label="نوع اللعبة">
         <span className={styles.templateIcon} aria-hidden="true">
@@ -40,9 +37,7 @@ export function GameTemplatePanel({ slug, questions }: GameTemplatePanelProps) {
           <p className={styles.muted}>{`طريقة اللعب: ${learning.mechanic}.`}</p>
           <p className={styles.muted}>
             <CircleCheck aria-hidden="true" size={14} />{' '}
-            {level
-              ? `مستوى ثابت: ${LEVEL_LABELS[level].name} (${LEVEL_LABELS[level].ages}).`
-              : `يُحدَّد المستوى حسب عمر الطفل: ${levelsText(learning.levels)}.`}
+            {`تناسب الأعمار: ${levelsText(learning.levels)}.`}
           </p>
         </div>
       </Card>
@@ -59,8 +54,8 @@ export function GameTemplatePanel({ slug, questions }: GameTemplatePanelProps) {
           <p className={styles.rowTitle}>{`نوع اللعبة: ${realGame.name}`}</p>
           <p className={styles.muted}>{`${realGame.tagline} — المهارة: ${realGame.skill}.`}</p>
           <p className={styles.muted}>
-            <CircleCheck aria-hidden="true" size={14} /> لعبة جاهزة بمحتوى ومستويات سهل / متوسط /
-            صعب من التطبيق، ولا تحتاج إلى أسئلة. يُحدَّد المستوى المبدئي حسب عمر الطفل.
+            <CircleCheck aria-hidden="true" size={14} /> لعبة جاهزة بمحتواها من التطبيق، ولا
+            تحتاج إلى أسئلة.
           </p>
         </div>
       </Card>

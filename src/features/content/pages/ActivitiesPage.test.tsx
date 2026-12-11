@@ -210,6 +210,12 @@ describe('ActivitiesPage', () => {
       expect(within(types).getByRole('radio', { name: /^لعبة الذاكرة/ })).toBeChecked();
       expect(within(dialog).getByText(/ولا تحتاج إلى أسئلة/)).toBeInTheDocument();
       expect(within(dialog).getByLabelText(/المعرّف المختصر/)).toHaveValue('memory-pairs');
+      // No levels (client request 2026-12-11): a learning game shows its ages, never a level picker.
+      await userEvent.click(within(types).getByRole('radio', { name: /^مغامرة الحروف/ }));
+      expect(within(dialog).queryByLabelText('مستوى اللعبة')).not.toBeInTheDocument();
+      expect(within(dialog).getByText(/تناسب: 4–10 سنوات/)).toBeInTheDocument();
+      expect(within(dialog).queryByText(/تأسيسي|متوسط|متقدم/)).not.toBeInTheDocument();
+      await userEvent.click(within(types).getByRole('radio', { name: /^لعبة الذاكرة/ }));
       await userEvent.type(within(dialog).getByLabelText(/عنوان النشاط/), 'ذاكرة الحيوانات');
       await userEvent.selectOptions(within(dialog).getByLabelText(/^التصنيف/), 'الحروف والقراءة');
       await userEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));

@@ -75,7 +75,9 @@ async function startAdventure(onComplete = vi.fn()) {
   const view = render(<Harness onComplete={onComplete} />);
   expect(screen.getByRole('heading', { name: 'اختر عالمك' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /مغامرة الفضاء/ }));
-  await userEvent.click(screen.getByRole('button', { name: /متوسط/ }));
+  // No level picker (client request 2026-12-11): the level comes from the activity.
+  expect(screen.queryByText('مستوى التعلّم')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /تأسيسي|متوسط|متقدم/ })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /ابدأ المغامرة/ }));
   await waitFor(() => {
     expect(engine.controller).not.toBeNull();
@@ -93,7 +95,7 @@ describe('LetterAdventure (React shell)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('لا يدعم هذا الجهاز');
   });
 
-  it('starts the chosen world at the chosen difficulty, inside one canvas host', async () => {
+  it('starts the chosen world at the activity level, inside one canvas host', async () => {
     await startAdventure();
     expect(engine.created).toBe(1);
     expect(engine.host).toHaveAttribute('data-letter-adventure-host');
@@ -101,7 +103,7 @@ describe('LetterAdventure (React shell)', () => {
       ? vi.mocked(engine.controller.startMission).mock.calls[0]?.[0]
       : undefined;
     expect(first?.world).toBe('space');
-    expect(first?.difficulty).toBe('medium');
+    expect(first?.difficulty).toBe('easy');
     expect(screen.getByText(/العالم 3: مغامرة الفضاء/)).toBeInTheDocument();
   });
 

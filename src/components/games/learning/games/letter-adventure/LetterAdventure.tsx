@@ -24,7 +24,6 @@ import {
 import { outOf } from '@/components/games/learning/kit/format';
 import { useLearningSettings } from '@/components/games/learning/kit/settings';
 import { speakArabic, stopSpeech } from '@/components/games/learning/kit/speech';
-import { LEVEL_LABELS } from '@/components/games/learning/registry';
 import type { LearningGameProps } from '@/components/games/learning/types';
 import type { Difficulty } from '@/components/games/real/types';
 import { cx } from '@/utils/classNames';
@@ -37,8 +36,6 @@ import { addMetrics, EMPTY_METRICS, type MissionMetrics } from './mission';
 import type { AdventureController, Direction, FeedbackTone, HudState } from './types';
 
 import styles from './LetterAdventure.module.css';
-
-const LEVELS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 
 type Phase =
   | { kind: 'setup' }
@@ -95,7 +92,7 @@ export function LetterAdventure({
 }: LearningGameProps) {
   const settings = useLearningSettings();
   const supported = useMemo(() => canDraw(), []);
-  const [difficulty, setDifficulty] = useState<Difficulty>(level);
+  const difficulty: Difficulty = level;
   const [startWorld, setStartWorld] = useState<WorldId>('garden');
   const [assist, setAssist] = useState(level === 'easy');
   const [guidance, setGuidance] = useState(level !== 'hard');
@@ -381,7 +378,7 @@ export function LetterAdventure({
     setHeld((current) => ({ ...current, [direction]: down }));
   };
 
-  // ── setup: the map of worlds, difficulty and assistance (difficulty ≠ environment) ──
+  // ── setup: the map of worlds and assistance (difficulty comes from the activity) ──
   if (!supported) {
     return (
       <section className={styles.shell} data-scene="garden" aria-label="مغامرة الحروف">
@@ -429,25 +426,6 @@ export function LetterAdventure({
             </li>
           ))}
         </ul>
-        <fieldset className={styles.choices}>
-          <legend>مستوى التعلّم</legend>
-          {LEVELS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              className={cx(styles.chip, difficulty === value && styles.chipOn)}
-              aria-pressed={difficulty === value}
-              onClick={() => {
-                setDifficulty(value);
-                setAssist(value === 'easy');
-                setGuidance(value !== 'hard');
-              }}
-            >
-              {LEVEL_LABELS[value].name}
-              <small>{LEVEL_LABELS[value].ages}</small>
-            </button>
-          ))}
-        </fieldset>
         <div className={styles.toggles}>
           <label className={styles.toggle}>
             <input

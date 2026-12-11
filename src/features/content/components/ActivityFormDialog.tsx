@@ -1,19 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 
 import {
   DOMAIN_LABELS,
-  fixedLevel,
   LEARNING_GAME_LIST,
-  LEVEL_LABELS,
   levelsText,
   REAL_GAME_LIST,
   resolveGameTemplate,
   resolveLearningGame,
   resolveRealGame,
-  type Difficulty,
   type LearningGameDefinition,
 } from '@/components/games';
 
@@ -29,7 +26,6 @@ import { ACTIVITY_TYPE_LABELS, ADD_LABELS, type ActivitySummary, type Category }
 
 import styles from './content.module.css';
 import { GameTypePicker, type GameTypeOption } from './GameTypePicker';
-import { withLevel } from './gameSlug';
 import { ImageField } from './ImageField';
 
 export interface ActivityFormDialogProps {
@@ -143,8 +139,6 @@ export function ActivityFormDialog({
     },
   });
 
-  const watchedSlug = useWatch({ control, name: 'slug' });
-
   const chooseTemplate = (next: string) => {
     const current = getValues('slug');
     const suffix = templateSlug ? slugSuffix(current, templateSlug) : '';
@@ -186,34 +180,8 @@ export function ActivityFormDialog({
               <p className={styles.muted} role="status">
                 {template.ages
                   ? `«${template.name}» لعبة تفاعلية جاهزة بمحتواها، ولا تحتاج إلى أسئلة. تناسب: ${template.ages}.`
-                  : `«${template.name}» لعبة جاهزة بمحتوى ومستويات (سهل / متوسط / صعب) من التطبيق، ولا تحتاج إلى أسئلة.`}
+                  : `«${template.name}» لعبة جاهزة بمحتواها من التطبيق، ولا تحتاج إلى أسئلة.`}
               </p>
-            ) : null}
-            {template?.levels ? (
-              <FormField
-                label="مستوى اللعبة"
-                hint="«حسب عمر الطفل» يختار المستوى تلقائيًا. اختر مستوى ثابتًا لإنشاء نسخة تناسب قدرات معيّنة يختارها الأخصائي."
-              >
-                {(field) => (
-                  <Select
-                    {...field}
-                    value={fixedLevel(watchedSlug, template.slug) ?? ''}
-                    onChange={(event) => {
-                      const level = (event.target.value || null) as Difficulty | null;
-                      setValue('slug', withLevel(getValues('slug'), template.slug, level), {
-                        shouldValidate: true,
-                      });
-                    }}
-                  >
-                    <option value="">حسب عمر الطفل</option>
-                    {template.levels?.map((level) => (
-                      <option key={level} value={level}>
-                        {`${LEVEL_LABELS[level].name} (${LEVEL_LABELS[level].ages})`}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </FormField>
             ) : null}
           </div>
         ) : null}

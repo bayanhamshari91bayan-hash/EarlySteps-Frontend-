@@ -61,12 +61,13 @@ describe('ChildProfilePage — resolving the child', () => {
   it('opens the teacher plan-focused page for an assigned child, and not-found outside it', async () => {
     const { unmount } = renderProfile('Teacher', YOUSEF);
     expect(await heading('يوسف')).toBeInTheDocument();
-    // Client revision 2026-12-11: the teacher's child file is three tabs (plan / notes / answers).
+    // Client revision 2026-12-11: the teacher's child file is four tabs (plan / notes / answers / report).
     const tabs = within(screen.getByRole('tablist', { name: 'ملف الطفل' })).getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       'الخطة التدريبية',
       'ملاحظات المعلم',
       'إجابات الطفل',
+      'تقرير الأخصائي',
     ]);
     unmount();
 

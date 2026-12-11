@@ -98,7 +98,6 @@
 }
 
 .worldCard:focus-visible,
-.chip:focus-visible,
 .tool:focus-visible,
 .startButton:focus-visible,
 .menuButton:focus-visible,
@@ -157,48 +156,6 @@
   color: #1f2a44;
   font-weight: var(--font-weight-black);
   box-shadow: var(--shadow-sm);
-}
-
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.choices legend {
-  inline-size: 100%;
-  margin-block-end: var(--space-2);
-  font-weight: var(--font-weight-bold);
-  text-align: center;
-}
-
-.chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-inline-size: 8rem;
-  padding: var(--space-2) var(--space-4);
-  border: 2px solid #ced4da;
-  border-radius: 999px;
-  background: #fff;
-  color: #1f2a44;
-  font: inherit;
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-}
-
-.chip small {
-  font-weight: var(--font-weight-regular);
-  color: #495057;
-}
-
-.chipOn {
-  border-color: #0a7aae;
-  background: #e7f5ff;
 }
 
 .toggles {

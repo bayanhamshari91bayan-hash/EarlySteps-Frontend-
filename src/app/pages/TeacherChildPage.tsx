@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Select, FormField } from '@/components/ui/Field';
-import { ArrowRight, Eye, MessageSquareText, Target, UserX } from 'lucide-react';
+import { ArrowRight, Eye, FileText, MessageSquareText, Target, UserX } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 
 import {
@@ -20,6 +20,7 @@ import {
   TeacherNotesSection,
   useChildQuestionCounts,
 } from '@/features/feedback';
+import { ChildReportReadOnly } from '@/features/reports';
 import { ChildPlanPanel, PlanActivityResultDetails } from '@/features/training-plans';
 import { useAssessmentStatus } from '@/hooks/api/assessmentStatus';
 import { useChildPlanActivities, useChildrenForRole } from '@/hooks/api/childResources';
@@ -30,22 +31,23 @@ import { useSession } from '@/services/session';
 import styles from './ChildDashboardPage.module.css';
 import { PlanSections } from './PlanSections';
 
-type TeacherTab = 'plan' | 'notes' | 'answers';
+type TeacherTab = 'plan' | 'notes' | 'answers' | 'report';
 
 /** The teacher's child file as tabs, like the specialist's (client revision 2026-12-11). */
 const TABS: readonly TabItem<TeacherTab>[] = [
   { value: 'plan', label: 'الخطة التدريبية', icon: <Target aria-hidden="true" /> },
   { value: 'notes', label: 'ملاحظات المعلم', icon: <MessageSquareText aria-hidden="true" /> },
   { value: 'answers', label: 'إجابات الطفل', icon: <Eye aria-hidden="true" /> },
+  { value: 'report', label: 'تقرير الأخصائي', icon: <FileText aria-hidden="true" /> },
 ];
 
 /**
  * Teacher child file (client revision 2026-11): full-width header with the child's facts (parent,
  * specialist when sent, teacher), plan progress across the page (ring, %, figures), the filterable
- * activity history with read-only «عرض النتيجة», teacher notes and the child's answers as separate
- * question cards. The Teacher does not play the child's activities and has no initial-assessment
+ * activity history with read-only «عرض النتيجة», teacher notes, the child's answers as separate
+ * question cards and the specialist's report (read-only, 2026-12-11). The Teacher does not play the child's activities and has no initial-assessment
  * card or page; the plan still opens only after the assessment (server status). The teacher
- * cannot edit the plan or reports.
+ * cannot edit the plan or the report.
  */
 export function TeacherChildPage() {
   const { childId = '' } = useParams();
@@ -182,6 +184,9 @@ export function TeacherChildPage() {
                 <p>تظهر إجابات الطفل هنا بعد إكمال أحد الأنشطة.</p>
               )}
             </DashboardPanel>
+          </div>
+          <div className={styles.main} hidden={tab !== 'report'}>
+            <ChildReportReadOnly childId={child.id} />
           </div>
         </Tabs>
       </>
