@@ -72,6 +72,9 @@ export const queryKeys = {
     all: ['notes'] as const,
     byChild: (childId: string) => ['notes', 'child', childId] as const,
   },
+  childQuestions: {
+    byChild: (childId: string) => ['childQuestions', childId] as const,
+  },
   chat: {
     all: ['chat'] as const,
     conversations: () => ['chat', 'conversations'] as const,

@@ -329,6 +329,12 @@ registerMockTable(() => {
  * 200 `{ message }`; score/counts saved on the plan row; every question must be answered (400),
  * empty answers → 400, a second submit → 409.
  */
+/** Backend 2026-12-11: a plan game's play time and rounds (`GameAnswersJson`). */
+const planGameDetails = new Map<
+  string,
+  { durationSeconds: number | null; gameAnswers: unknown[] }
+>();
+
 assessmentsHandlers.push(
   // Backend 2026-12-11: a finished plan game is saved once (no replay).
   http.post(
@@ -353,7 +359,13 @@ assessmentsHandlers.push(
         score?: number | null;
         correctCount?: number | null;
         totalCount?: number | null;
+        durationSeconds?: number | null;
+        answers?: unknown[] | null;
       };
+      planGameDetails.set(row.id, {
+        durationSeconds: body.durationSeconds ?? null,
+        gameAnswers: body.answers ?? [],
+      });
       const total = body.totalCount ?? null;
       const correct = body.correctCount ?? null;
       if (correct !== null && total !== null && total > 0) {
@@ -424,9 +436,12 @@ assessmentsHandlers.push(
       if (!row.isCompleted) return notFound('لم يتم إرسال نتيجة هذا النشاط بعد.');
       const saved = planAnswers.get(row.id);
       const { id, childId: _childId, ...rest } = row;
+      const game = planGameDetails.get(row.id);
       return HttpResponse.json({
         trainingPlanActivityId: id,
         ...rest,
+        durationSeconds: game?.durationSeconds ?? null,
+        gameAnswers: game?.gameAnswers ?? [],
         // Seeded completed rows have no saved answers: counts only.
         questions: (saved ? (MOCK_ACTIVITY_QUESTIONS[row.activityId] ?? []) : []).map(
           (question) => {

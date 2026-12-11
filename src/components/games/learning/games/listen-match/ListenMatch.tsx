@@ -1,5 +1,5 @@
 import { Eye, Volume2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { cx } from '@/utils/classNames';
 
@@ -14,6 +14,7 @@ import { useGameSound, useLearningSettings } from '@/components/games/learning/k
 import { speakArabic } from '@/components/games/learning/kit/speech';
 import { useDragDrop } from '@/components/games/learning/kit/useDragDrop';
 import type { LearningGameProps } from '@/components/games/learning/types';
+import { useRoundLog } from '@/components/games/shared/roundLog';
 
 import kit from '@/components/games/learning/kit/kit.module.css';
 import styles from './ListenMatch.module.css';
@@ -97,6 +98,9 @@ export function ListenMatch({ level, mode, onComplete, random = Math.random }: L
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const sound = useGameSound();
   const current = rounds[round];
+  const recordRound = useRoundLog();
+  // What the child chose in this round, in order (saved for the specialist, 2026-12-11).
+  const tried = useRef<string[]>([]);
 
   const listen = () => {
     if (!current) return;
@@ -121,6 +125,9 @@ export function ListenMatch({ level, mode, onComplete, random = Math.random }: L
     onDrop: (item) => {
       if (!current || locked) return;
       const ok = item === current.answer;
+      const nameOf = (id: string) =>
+        current.options.find((option) => option.id === id)?.label ?? id;
+      tried.current = [...tried.current, nameOf(item)];
       if (!ok && mode === 'training') {
         sound('wrong');
         setMistakes(mistakes + 1);
@@ -128,6 +135,14 @@ export function ListenMatch({ level, mode, onComplete, random = Math.random }: L
         return;
       }
       sound(ok ? 'correct' : 'tap');
+      recordRound({
+        prompt: `استمع واختر: «${current.say}»`,
+        childAnswer: tried.current.join('، '),
+        correctAnswer: nameOf(current.answer),
+        isCorrect: ok && tried.current.length === 1,
+        attempts: tried.current.length,
+      });
+      tried.current = [];
       const nextCorrect = correct + (ok ? 1 : 0);
       const nextMistakes = mistakes + (ok ? 0 : 1);
       setCorrect(nextCorrect);

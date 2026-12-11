@@ -149,11 +149,19 @@ export interface PlanGameResult {
   correctCount: number | null;
   totalCount: number | null;
   durationSeconds: number;
+  /** Each round (question, child answer, correct answer, attempts) or the end figures. */
+  answers: readonly {
+    prompt: string;
+    childAnswer: string | null;
+    correctAnswer: string | null;
+    isCorrect: boolean | null;
+    attempts: number | null;
+  }[];
 }
 
 /**
  * `POST TrainingPlan/children/{childId}/activities/{planActivityId}/complete-game` (backend
- * 2026-12-11, Parent only): `{ score, correctCount, totalCount, durationSeconds }` marks the plan
+ * 2026-12-11, Parent only): `{ score, correctCount, totalCount, durationSeconds, answers }` marks the plan
  * game completed once — a second call → 409 (no replay in the plan, client revision 2026-12-11).
  */
 export async function completePlanGame(
@@ -168,6 +176,7 @@ export async function completePlanGame(
       correctCount: result.correctCount,
       totalCount: result.totalCount,
       durationSeconds: Math.max(0, Math.round(result.durationSeconds)),
+      answers: result.answers.slice(0, 200),
     },
   );
 }

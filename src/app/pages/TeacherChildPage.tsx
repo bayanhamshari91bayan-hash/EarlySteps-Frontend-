@@ -15,7 +15,11 @@ import { LoadingState } from '@/components/shared/LoadingState';
 import { Button, getButtonClassName } from '@/components/ui/Button';
 import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import { childFacts } from '@/features/children';
-import { TeacherNotesSection } from '@/features/feedback';
+import {
+  ChildQuestionsSection,
+  TeacherNotesSection,
+  useChildQuestionCounts,
+} from '@/features/feedback';
 import { ChildPlanPanel, PlanActivityResultDetails } from '@/features/training-plans';
 import { useAssessmentStatus } from '@/hooks/api/assessmentStatus';
 import { useChildPlanActivities, useChildrenForRole } from '@/hooks/api/childResources';
@@ -24,6 +28,7 @@ import { summarizePlan } from '@/services/api/planSummary';
 import { useSession } from '@/services/session';
 
 import styles from './ChildDashboardPage.module.css';
+import { PlanSections } from './PlanSections';
 
 type TeacherTab = 'plan' | 'notes' | 'answers';
 
@@ -53,6 +58,7 @@ export function TeacherChildPage() {
   const child = children.data?.find((item) => item.id === childId);
   const plan = useChildPlanActivities(child?.id);
   const assessment = useAssessmentStatus(child ? child.id : undefined);
+  const questionCounts = useChildQuestionCounts(child?.id ?? '');
   const isPlanOpen = assessment.state === 'complete' || assessment.state === 'unavailable';
   const summary = plan.data && isPlanOpen ? summarizePlan(plan.data) : null;
 
@@ -113,17 +119,26 @@ export function TeacherChildPage() {
           {/* Panels stay mounted so an unsaved note survives switching tabs. */}
           <div className={styles.main} hidden={tab !== 'plan'}>
             {summary && summary.total > 0 ? <PlanProgressCard summary={summary} /> : null}
-            <AssessmentPlanGate status={assessment}>
-              <ChildPlanPanel
-                childId={child.id}
-                showSummary={false}
-                onSelectResult={(activity) => {
-                  setSelectedActivityId(activity.id);
-                  setTab('answers');
-                }}
-                showAnswers
-              />
-            </AssessmentPlanGate>
+            {/* Activities and the specialist's yes/no questions as two sections (2026-12-11);
+                the badge counts the questions still waiting for an answer. */}
+            <PlanSections
+              questionsLabel="أسئلة الأخصائي"
+              questionsCount={questionCounts.pending}
+              activities={
+                <AssessmentPlanGate status={assessment}>
+                  <ChildPlanPanel
+                    childId={child.id}
+                    showSummary={false}
+                    onSelectResult={(activity) => {
+                      setSelectedActivityId(activity.id);
+                      setTab('answers');
+                    }}
+                    showAnswers
+                  />
+                </AssessmentPlanGate>
+              }
+              questions={<ChildQuestionsSection childId={child.id} viewer="Teacher" />}
+            />
           </div>
           <div className={styles.main} hidden={tab !== 'notes'}>
             <TeacherNotesSection childId={child.id} />
@@ -159,6 +174,7 @@ export function TeacherChildPage() {
                     childId={child.id}
                     planActivityId={selectedActivity.id}
                     title={selectedActivity.title}
+                    activityType={selectedActivity.type}
                     initiallyOpen
                   />
                 </>

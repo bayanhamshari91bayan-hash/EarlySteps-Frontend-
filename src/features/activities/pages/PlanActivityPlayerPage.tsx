@@ -19,6 +19,7 @@ import {
   resolveRealGame,
   scoreFromSummary,
   type GameQuestion,
+  type GameRoundAnswer,
   type SessionFigure,
 } from '@/components/games';
 import {
@@ -262,10 +263,25 @@ function toGameQuestions(questions: readonly PlanQuestion[]): GameQuestion[] {
 function useSaveGame(childId: string, planActivityId: string, exitTo: string) {
   const navigate = useNavigate();
   const mutation = useCompletePlanGame(childId, planActivityId);
-  const save = (summary: readonly SessionFigure[], seconds: number) => {
+  const save = (
+    summary: readonly SessionFigure[],
+    seconds: number,
+    rounds: readonly GameRoundAnswer[],
+  ) => {
     if (mutation.isPending) return;
+    // Each round when the game has rounds; otherwise the end figures (client revision 2026-12-11).
+    const answers =
+      rounds.length > 0
+        ? rounds
+        : summary.map((figure) => ({
+            prompt: figure.label,
+            childAnswer: figure.value,
+            correctAnswer: null,
+            isCorrect: null,
+            attempts: null,
+          }));
     mutation.mutate(
-      { ...scoreFromSummary(summary), durationSeconds: seconds },
+      { ...scoreFromSummary(summary), durationSeconds: seconds, answers },
       {
         onSuccess: () => {
           void navigate(exitTo);

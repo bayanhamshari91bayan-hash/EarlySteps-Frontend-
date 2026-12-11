@@ -70,6 +70,8 @@ export function PlanSection({
                       childId={resultChildId}
                       planActivityId={activity.id}
                       title={activity.title || 'نشاط'}
+                      activityType={activity.type}
+                      bare
                     />
                   )
                 : undefined

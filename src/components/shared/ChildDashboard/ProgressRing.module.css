@@ -1,0 +1,26 @@
+/* Completion ring: a conic gradient filled to `--progress`, with a surface-coloured hole. */
+.ring {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 8.5rem;
+  block-size: 8.5rem;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--color-success-strong) var(--progress),
+    var(--color-surface-muted) 0
+  );
+}
+
+.value {
+  display: grid;
+  place-items: center;
+  inline-size: 6.5rem;
+  block-size: 6.5rem;
+  border-radius: 50%;
+  background: var(--color-surface);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-primary);
+}

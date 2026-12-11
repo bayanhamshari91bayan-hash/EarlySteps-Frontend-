@@ -59,3 +59,4 @@ export {
   type ReadyTest,
 } from './ready-tests/readyTests';
 export { scoreFromSummary, type GameScore } from './sessionScore';
+export { type GameRoundAnswer } from './shared/roundLog';

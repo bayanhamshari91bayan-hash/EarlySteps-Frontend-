@@ -15,14 +15,12 @@ function renderLanding() {
 }
 
 describe('LandingPage', () => {
-  it('renders the hero, illustration and call to action', () => {
+  it('renders the hero, illustration and the sections', () => {
     renderLanding();
 
     expect(screen.getByRole('heading', { level: 1, name: 'اكتشف قدرات طفلك' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /أمّ تبتسم/ })).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: 'جاهز لاكتشاف صعوبات التعلم لدى طفلك؟' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /أطفال يتعلّمون باللعب/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'كيف تعمل المنصة؟' })).toBeInTheDocument();
   });
 
   it('does not show fabricated statistics', () => {
@@ -40,10 +38,10 @@ describe('LandingPage', () => {
     expect(screen.getByRole('heading', { name: 'صفحة التسجيل' })).toBeInTheDocument();
   });
 
-  it('navigates to login from the navbar', async () => {
+  it('has one login button (navbar) and one register button (hero)', async () => {
     renderLanding();
-    const [navLogin] = screen.getAllByRole('link', { name: 'تسجيل الدخول' });
-    if (!navLogin) throw new Error('login link not found');
+    expect(screen.getAllByRole('link', { name: 'سجل مجاناً' })).toHaveLength(1);
+    const navLogin = screen.getByRole('link', { name: 'تسجيل الدخول' });
 
     await userEvent.click(navLogin);
 

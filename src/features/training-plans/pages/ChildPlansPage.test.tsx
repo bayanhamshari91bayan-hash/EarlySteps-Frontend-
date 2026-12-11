@@ -346,12 +346,13 @@ describe('ChildPlansPage — results (specialist)', () => {
     expect(within(summary).getByText('الإجابات الصحيحة').nextElementSibling).toHaveTextContent('3');
     expect(within(summary).getByText('الإجابات الخاطئة').nextElementSibling).toHaveTextContent('1');
     expect(within(summary).getByText('متوسط النتيجة').nextElementSibling).toHaveTextContent('75%');
-    // Loaded only when opened, and only for completed activities.
-    expect(within(list).getAllByText('عرض إجابات الطفل')).toHaveLength(1);
+    // Loaded only when the eye is clicked, only for completed activities, in a box (2026-12-11).
+    expect(within(list).getAllByRole('button', { name: /^عرض نتيجة/ })).toHaveLength(1);
     expect(resultCalls).toBe(0);
-    await userEvent.click(within(list).getByText('عرض إجابات الطفل'));
+    await userEvent.click(within(list).getByRole('button', { name: 'عرض نتيجة «اختبار الحروف»' }));
 
-    const answers = await screen.findByRole('list', { name: 'إجابات «اختبار الحروف»' });
+    const box = await screen.findByRole('dialog', { name: 'نتيجة «اختبار الحروف»' });
+    const answers = await within(box).findByRole('list', { name: 'إجابات «اختبار الحروف»' });
     expect(within(answers).getByText('إجابة غير صحيحة')).toBeInTheDocument();
     expect(within(answers).getByText('ترتيب')).toBeInTheDocument();
     expect(optionsAfter(answers, 'إجابة الطفل')).toEqual(['ب', 'أ']);

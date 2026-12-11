@@ -233,3 +233,93 @@
   font-size: var(--font-size-sm);
   line-height: var(--line-height-snug);
 }
+
+/* Overall result for games / activities without per-question answers (2026-12-11). */
+.overall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.overallFigures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overallFigure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.overallFigure svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.overallFigure[data-tone='primary'] svg {
+  color: var(--color-primary-strong);
+}
+
+.overallFigure[data-tone='success'] svg {
+  color: var(--color-success-strong);
+}
+
+.overallFigure[data-tone='danger'] svg {
+  color: var(--color-danger-strong);
+}
+
+.overallFigure[data-tone='neutral'] svg {
+  color: var(--color-text-secondary);
+}
+
+.overallLabel {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.overallValue {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+}
+
+/* Result inside the box opened by the eye (client revision 2026-12-11). */
+.resultBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* End-screen figures of a game without rounds (2026-12-11). */
+.gameSummary {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.gameSummaryRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+}
+
+.gameSummaryRow dt {
+  color: var(--color-text-secondary);
+}
+
+.gameSummaryRow dd {
+  margin: 0;
+  font-weight: var(--font-weight-extrabold);
+}

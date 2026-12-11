@@ -1,0 +1,265 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.newCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2px dashed var(--color-primary-border-hover);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-soft);
+}
+
+.textForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.count {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-block-start: 5px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.answered {
+  border-block-start-color: var(--color-success-strong);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.number {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-soft-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.status svg {
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+}
+
+.statusWaiting {
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent);
+}
+
+.statusDone {
+  background: var(--color-success-soft);
+  color: var(--color-success-strong);
+}
+
+.cardActions {
+  display: flex;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-base);
+  overflow-wrap: anywhere;
+}
+
+.editNote {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.answerForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.answerBox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-background);
+}
+
+.legend {
+  padding-inline: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Two big circles: «نعم» / «لا». */
+.circles {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-8);
+}
+
+.circleOption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.circle {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border: 3px solid var(--color-border-strong, var(--color-border));
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-muted, var(--color-text-secondary));
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.circle svg {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  opacity: 0.35;
+}
+
+.circleLabel {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.circleOption:hover .circle {
+  transform: scale(1.05);
+}
+
+.radio:focus-visible + .circle {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.yes .radio:checked + .circle {
+  border-color: var(--color-success-strong);
+  background: var(--color-success-strong);
+  color: var(--color-text-on-dark);
+}
+
+.no .radio:checked + .circle {
+  border-color: var(--color-danger-strong);
+  background: var(--color-danger-strong);
+  color: var(--color-text-on-dark);
+}
+
+.radio:checked + .circle svg {
+  opacity: 1;
+}
+
+.yes .radio:checked ~ .circleLabel {
+  color: var(--color-success-strong);
+}
+
+.no .radio:checked ~ .circleLabel {
+  color: var(--color-danger-strong);
+}
+
+.radio:disabled ~ * {
+  cursor: default;
+}
+
+.circleOption:has(.radio:disabled):hover .circle {
+  transform: none;
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.noteLabel {
+  font-weight: var(--font-weight-bold);
+}
+
+.by {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}

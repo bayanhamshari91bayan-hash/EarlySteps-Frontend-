@@ -222,9 +222,29 @@ const resultQuestionSchema = z.looseObject({
   isCorrect: z.boolean().nullish(),
 });
 
+const gameAnswerSchema = z.looseObject({
+  prompt: z.string().nullish(),
+  childAnswer: z.string().nullish(),
+  correctAnswer: z.string().nullish(),
+  isCorrect: z.boolean().nullish(),
+  attempts: z.number().nullish(),
+});
+
 const activityResultSchema = planActivityDtoSchema.extend({
   questions: z.array(resultQuestionSchema).nullish(),
+  /** Backend 2026-12-11: games keep their play time and each round. */
+  durationSeconds: z.number().nullish(),
+  gameAnswers: z.array(gameAnswerSchema).nullish(),
 });
+
+/** One saved round of a game, or one end-screen figure for games without rounds. */
+export interface PlanGameAnswer {
+  prompt: string;
+  childAnswer: string | null;
+  correctAnswer: string | null;
+  isCorrect: boolean | null;
+  attempts: number | null;
+}
 
 export interface PlanActivityResultQuestion {
   id: string;
@@ -240,6 +260,8 @@ export interface PlanActivityResultQuestion {
 export interface PlanActivityResult {
   activity: PlanActivity;
   questions: PlanActivityResultQuestion[];
+  durationSeconds: number | null;
+  gameAnswers: PlanGameAnswer[];
 }
 
 export async function fetchPlanActivityResult(
@@ -264,5 +286,18 @@ export async function fetchPlanActivityResult(
       })),
       isCorrect: question.isCorrect ?? null,
     })),
+    durationSeconds: dto.durationSeconds ?? null,
+    gameAnswers: (dto.gameAnswers ?? []).map((answer) => ({
+      prompt: answer.prompt?.trim() ?? '',
+      childAnswer: emptyToNull(answer.childAnswer),
+      correctAnswer: emptyToNull(answer.correctAnswer),
+      isCorrect: answer.isCorrect ?? null,
+      attempts: answer.attempts ?? null,
+    })),
   };
+}
+
+function emptyToNull(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? '';
+  return trimmed === '' ? null : trimmed;
 }

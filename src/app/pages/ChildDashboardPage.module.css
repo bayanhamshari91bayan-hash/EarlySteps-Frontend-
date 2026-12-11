@@ -118,3 +118,19 @@
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-extrabold);
 }
+
+/* «أنشطة الخطة» / «أسئلة» switch inside the plan tab (client revision 2026-12-11). */
+.planSections > [role='tablist'] {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+
+.planSections [role='tab'] {
+  min-block-size: 2.75rem;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-pill);
+}

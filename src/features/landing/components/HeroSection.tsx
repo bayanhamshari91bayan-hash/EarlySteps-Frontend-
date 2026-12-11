@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, CircleCheck } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CircleCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { getButtonClassName } from '@/components/ui/Button';
@@ -21,8 +21,14 @@ export interface HeroSectionProps {
 export function HeroSection({ nextSectionId }: HeroSectionProps) {
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
+      <span className={styles.glowA} aria-hidden="true" />
+      <span className={styles.glowB} aria-hidden="true" />
       <div className={styles.grid}>
         <div className={styles.text}>
+          <p className={styles.badge}>
+            <Sparkles aria-hidden="true" />
+            {hero.badge}
+          </p>
           <h1 id="hero-title" className={styles.title}>
             {hero.titleStart}{' '}
             <span className={styles.noWrap}>
@@ -47,12 +53,6 @@ export function HeroSection({ nextSectionId }: HeroSectionProps) {
             >
               {hero.primaryCta}
               <ArrowLeft aria-hidden="true" />
-            </Link>
-            <Link
-              to={ROUTE_PATHS.login}
-              className={getButtonClassName({ variant: 'outline', size: 'lg' })}
-            >
-              {hero.secondaryCta}
             </Link>
           </div>
         </div>

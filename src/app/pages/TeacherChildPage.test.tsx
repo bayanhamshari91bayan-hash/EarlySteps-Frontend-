@@ -55,14 +55,13 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
     expect(
       screen.queryByRole('progressbar', { name: 'نسبة إنجاز الخطة التدريبية' }),
     ).not.toBeInTheDocument();
-    // Ring with the %, «X من Y نشاطاً مكتمل» and figure chips.
+    // Ring with the %, «X من Y نشاطاً مكتمل» and the plan status (no chips, 2026-12-11).
     expect(
       await screen.findByRole('progressbar', { name: 'تقدّم الخطة التدريبية' }),
     ).toHaveAttribute('aria-valuenow', '50');
     expect(screen.getByText('1 من 2 نشاطاً مكتمل')).toBeInTheDocument();
-    const stats = screen.getByRole('list', { name: 'ملخص الخطة التدريبية' });
-    expect(within(stats).getByText('المكتملة').nextElementSibling).toHaveTextContent('1');
-    expect(within(stats).getByText('المتبقية').nextElementSibling).toHaveTextContent('1');
+    expect(screen.queryByRole('list', { name: 'ملخص الخطة التدريبية' })).not.toBeInTheDocument();
+    expect(screen.getByText('الخطة نشطة')).toBeInTheDocument();
     // The summary is not repeated inside the plan section.
     expect(screen.queryByRole('region', { name: 'ملخص الأنشطة' })).not.toBeInTheDocument();
     // 3. Activities: status as icon + text; the teacher reviews results and never plays them.

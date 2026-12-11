@@ -1,0 +1,139 @@
+/* «كيف تعمل» and «لمن المنصة» (client revision 2026-12-11). */
+.section {
+  padding: var(--space-16) var(--space-4);
+  scroll-margin-block-start: 5rem;
+}
+
+.tinted {
+  background: linear-gradient(180deg, transparent, var(--color-primary-soft) 30%, transparent);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: 40rem;
+  margin: 0 auto var(--space-10);
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: clamp(var(--font-size-2xl), 3vw, 2.25rem);
+  font-weight: var(--font-weight-black);
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-lg);
+}
+
+.steps,
+.audiences {
+  display: grid;
+  gap: var(--space-5);
+  max-inline-size: var(--layout-content-max-width);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.steps {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.audiences {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  max-inline-size: 64rem;
+}
+
+.step,
+.audience {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.number {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  color: var(--color-primary-soft);
+  font-family: var(--font-family-display);
+  font-size: 2.75rem;
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+}
+
+.stepIcon,
+.audienceIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border-radius: var(--radius-card);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.stepIcon svg,
+.audienceIcon svg {
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+}
+
+.stepTitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.stepText {
+  margin: 0;
+  color: var(--color-text-secondary);
+  line-height: 1.7;
+}
+
+.audience[data-tone='violet'] .audienceIcon {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.audience[data-tone='teal'] .audienceIcon {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.audience[data-tone='sky'] .audienceIcon {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.points {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+}
+
+.points li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.points svg {
+  flex-shrink: 0;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  color: var(--color-success-strong);
+}

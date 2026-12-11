@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { cx } from '@/utils/classNames';
 
@@ -9,6 +9,7 @@ import { GameFrame, type Feedback } from '@/components/games/learning/kit/GameFr
 import { useGameSound } from '@/components/games/learning/kit/settings';
 import { useDragDrop } from '@/components/games/learning/kit/useDragDrop';
 import type { LearningGameProps } from '@/components/games/learning/types';
+import { useRoundLog } from '@/components/games/shared/roundLog';
 import { missingRounds, type GapPosition } from './rounds';
 
 import kit from '@/components/games/learning/kit/kit.module.css';
@@ -37,8 +38,21 @@ export function MissingLetter({
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const sound = useGameSound();
   const current = rounds[round];
+  const recordRound = useRoundLog();
+  // The letters the child tried in this round, in order (saved for the specialist, 2026-12-11).
+  const tried = useRef<string[]>([]);
 
   const advance = (correct: boolean) => {
+    if (current) {
+      recordRound({
+        prompt: `الحرف الناقص في كلمة «${current.word.word}»`,
+        childAnswer: tried.current.join('، '),
+        correctAnswer: current.answer,
+        isCorrect: correct && tried.current.length === 1,
+        attempts: tried.current.length,
+      });
+    }
+    tried.current = [];
     const first = correct && roundMistakes === 0 ? firstTry + 1 : firstTry;
     setFirstTry(first);
     window.setTimeout(() => {
@@ -60,6 +74,7 @@ export function MissingLetter({
   const { itemProps, zoneProps } = useDragDrop({
     onDrop: (item) => {
       if (!current || solved) return;
+      tried.current = [...tried.current, item];
       if (item === current.answer) {
         sound('correct');
         setSolved(true);

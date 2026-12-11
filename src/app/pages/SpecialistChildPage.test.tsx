@@ -22,10 +22,6 @@ function renderPage(childId = YOUSEF) {
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
-function statValue(container: HTMLElement, label: string): string | null {
-  return within(container).getByText(label).nextElementSibling?.textContent ?? null;
-}
-
 /** The options listed after a result label ("إجابة الطفل:"), in order. */
 function optionsAfter(container: HTMLElement, label: string): string[] {
   const line = within(container).getByText(`${label}:`).parentElement;
@@ -70,10 +66,9 @@ describe('Specialist child file — client revision 2026-11', () => {
     const ring = await screen.findByRole('progressbar', { name: 'تقدّم الخطة التدريبية' });
     expect(ring).toHaveAttribute('aria-valuenow', '50');
     expect(screen.getByText('1 من 2 نشاطاً مكتمل')).toBeInTheDocument();
-    const stats = screen.getByRole('list', { name: 'ملخص الخطة التدريبية' });
-    expect(statValue(stats, 'المكتملة')).toBe('1');
-    expect(statValue(stats, 'المتبقية')).toBe('1');
-    expect(statValue(stats, 'متوسط النتيجة')).toBe('75%');
+    // Client revision 2026-12-11: no figure chips; the plan status is shown instead.
+    expect(screen.queryByRole('list', { name: 'ملخص الخطة التدريبية' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('الخطة نشطة').length).toBeGreaterThan(0);
   });
 
   it('names the specialist and the teacher in the header, without a second progress bar', async () => {
@@ -120,7 +115,7 @@ describe('Specialist child file — client revision 2026-11', () => {
     await heading('يوسف');
     await openPlan();
     const table = await screen.findByRole('table', { name: 'أنشطة الخطة التدريبية' });
-    expect(within(table).getByText('عرض إجابات الطفل')).toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: /^عرض نتيجة «/ })).toBeInTheDocument();
     // Availability wording: a completed test is done — no retry hint (client revision 2026-11).
     expect(within(table).getByText('مكتمل')).toBeInTheDocument();
     expect(within(table).queryByText(/إعادة فتحه للتدريب/)).not.toBeInTheDocument();

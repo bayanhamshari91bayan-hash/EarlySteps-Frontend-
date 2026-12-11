@@ -15,6 +15,7 @@ import { Button, getButtonClassName } from '@/components/ui/Button';
 
 import { RealGameBoard } from './RealGameBoard';
 import type { Difficulty, RealGameDefinition, SessionFigure } from './types';
+import { RoundLogContext, type GameRoundAnswer, type RecordRound } from '../shared/roundLog';
 
 import styles from './RealGameSession.module.css';
 
@@ -30,7 +31,14 @@ export interface RealGameSessionProps {
    * Training plan (client revision 2026-12-11): the end screen has one button, `doneLabel`, that
    * hands the round's figures and play time back (no replay); the caller saves them.
    */
-  onDone?: ((summary: readonly SessionFigure[], seconds: number) => void) | undefined;
+  /** `rounds`: each mission the child played (2026-12-11). */
+  onDone?:
+    | ((
+        summary: readonly SessionFigure[],
+        seconds: number,
+        rounds: readonly GameRoundAnswer[],
+      ) => void)
+    | undefined;
   doneLabel?: string;
 }
 
@@ -65,6 +73,10 @@ function Session({
   const audible = useContext(GameAudio);
   const started = useRef(0);
   const [seconds, setSeconds] = useState(0);
+  const rounds = useRef<GameRoundAnswer[]>([]);
+  const recordRound = useCallback<RecordRound>((round) => {
+    rounds.current = [...rounds.current, round];
+  }, []);
   const run = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -74,6 +86,7 @@ function Session({
 
   const play = () => {
     started.current = performance.now();
+    rounds.current = [];
     run.current += 1;
     setPhase({ kind: 'play', run: run.current });
   };
@@ -144,7 +157,7 @@ function Session({
             <Button
               size="lg"
               onClick={() => {
-                onDone(phase.summary, seconds);
+                onDone(phase.summary, seconds, rounds.current);
               }}
             >
               {doneLabel}
@@ -166,36 +179,38 @@ function Session({
   }
 
   return (
-    <section className={styles.play} aria-labelledby="game-play-title">
-      <header className="visually-hidden">
-        <span className={styles.playIcon} aria-hidden="true">
-          <Icon />
-        </span>
-        <h2 id="game-play-title" ref={headingRef} tabIndex={-1} className={styles.playTitle}>
-          {game.name}
-        </h2>
-      </header>
-      <Guide instruction={instruction} />
-      <Arcade
-        key={phase.run}
-        id={game.slug}
-        difficulty={difficulty}
-        make={() => boards(game.slug, difficulty)}
-        finish={(result) => {
-          complete([
-            { label: 'المهام المكتملة', value: String(result.total) },
-            { label: 'محاولات إضافية', value: String(result.mistakes) },
-          ]);
-        }}
-      >
-        <RealGameBoard
+    <RoundLogContext.Provider value={recordRound}>
+      <section className={styles.play} aria-labelledby="game-play-title">
+        <header className="visually-hidden">
+          <span className={styles.playIcon} aria-hidden="true">
+            <Icon />
+          </span>
+          <h2 id="game-play-title" ref={headingRef} tabIndex={-1} className={styles.playTitle}>
+            {game.name}
+          </h2>
+        </header>
+        <Guide instruction={instruction} />
+        <Arcade
           key={phase.run}
-          slug={game.slug}
+          id={game.slug}
           difficulty={difficulty}
-          onComplete={complete}
-          {...(random ? { random } : {})}
-        />
-      </Arcade>
-    </section>
+          make={() => boards(game.slug, difficulty)}
+          finish={(result) => {
+            complete([
+              { label: 'المهام المكتملة', value: String(result.total) },
+              { label: 'محاولات إضافية', value: String(result.mistakes) },
+            ]);
+          }}
+        >
+          <RealGameBoard
+            key={phase.run}
+            slug={game.slug}
+            difficulty={difficulty}
+            onComplete={complete}
+            {...(random ? { random } : {})}
+          />
+        </Arcade>
+      </section>
+    </RoundLogContext.Provider>
   );
 }

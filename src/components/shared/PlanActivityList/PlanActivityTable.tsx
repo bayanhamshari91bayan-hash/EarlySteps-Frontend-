@@ -3,8 +3,12 @@ import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button, getButtonClassName } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { formatDisplayDate } from '@/utils/dateFormat';
+
+import type { PlanActivity } from '@/services/api/childPlan';
 
 import type { PlanActivityListProps } from './PlanActivityList';
 import { availabilityHint, canPlay, playLabel, statusLabel } from './activityWording';
@@ -27,6 +31,8 @@ export function PlanActivityTable({
   onSelectResult,
 }: PlanActivityListProps) {
   const [filter, setFilter] = useState<Filter>('all');
+  // The eye opens the result in a box (client revision 2026-12-11), never an inline row.
+  const [opened, setOpened] = useState<PlanActivity | null>(null);
   const visible = activities.filter(
     (activity) =>
       filter === 'all' ||
@@ -144,20 +150,18 @@ export function PlanActivityTable({
                         </Button>
                       ) : null}
                       {activity.isCompleted && renderDetails && !onSelectResult ? (
-                        <span className={styles.answerIcon} aria-hidden="true">
-                          <Eye />
-                        </span>
+                        <IconButton
+                          className={styles.answerIcon}
+                          icon={Eye}
+                          label={`عرض نتيجة «${activity.title}»`}
+                          onClick={() => {
+                            setOpened(activity);
+                          }}
+                        />
                       ) : null}
                     </div>
                   </td>
                 </tr>
-                {activity.isCompleted && renderDetails && !onSelectResult ? (
-                  <tr>
-                    <td colSpan={6} className={styles.details}>
-                      {renderDetails(activity)}
-                    </td>
-                  </tr>
-                ) : null}
               </Fragment>
             ))}
           </tbody>
@@ -166,6 +170,18 @@ export function PlanActivityTable({
           <p className={styles.empty}>لا توجد أنشطة مطابقة للتصفية.</p>
         ) : null}
       </div>
+      {renderDetails ? (
+        <Modal
+          isOpen={opened !== null}
+          onClose={() => {
+            setOpened(null);
+          }}
+          title={opened ? `نتيجة «${opened.title || 'النشاط'}»` : 'النتيجة'}
+          size="lg"
+        >
+          {opened ? renderDetails(opened) : null}
+        </Modal>
+      ) : null}
     </div>
   );
 }

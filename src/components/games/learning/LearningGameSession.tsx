@@ -6,6 +6,7 @@ import { Confetti } from '@/components/players';
 import { Button, getButtonClassName } from '@/components/ui/Button';
 
 import type { Difficulty, SessionFigure } from '../real/types';
+import { RoundLogContext, type GameRoundAnswer, type RecordRound } from '../shared/roundLog';
 import { LearningGameBoard } from './LearningGameBoard';
 import { DOMAIN_LABELS } from './registry';
 import { LearningSettingsContext, type LearningSettings } from './kit/settings';
@@ -27,14 +28,24 @@ export interface LearningGameSessionProps {
    * Initial assessment (backend change 2026-12-09): the end screen has one button, `doneLabel`,
    * that hands the round's figures and play time back (no replay); the caller saves them.
    */
-  onDone?: (summary: readonly SessionFigure[], seconds: number) => void;
+  /** `rounds`: what the child answered in each round, for games that have rounds (2026-12-11). */
+  onDone?: (
+    summary: readonly SessionFigure[],
+    seconds: number,
+    rounds: readonly GameRoundAnswer[],
+  ) => void;
   doneLabel?: string;
 }
 
 type Phase =
   | { kind: 'start' }
   | { kind: 'play'; run: number }
-  | { kind: 'end'; summary: readonly SessionFigure[]; seconds: number };
+  | {
+      kind: 'end';
+      summary: readonly SessionFigure[];
+      seconds: number;
+      rounds: readonly GameRoundAnswer[];
+    };
 
 function formatSeconds(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
@@ -64,6 +75,10 @@ export function LearningGameSession({
   const [volume, setVolume] = useState(0.8);
   const started = useRef(0);
   const run = useRef(0);
+  const rounds = useRef<GameRoundAnswer[]>([]);
+  const recordRound = useCallback<RecordRound>((round) => {
+    rounds.current = [...rounds.current, round];
+  }, []);
   const heading = useRef<HTMLHeadingElement>(null);
   const settings = useMemo<LearningSettings>(
     () => ({ muted, volume, setMuted, setVolume }),
@@ -77,6 +92,7 @@ export function LearningGameSession({
 
   const play = () => {
     started.current = performance.now();
+    rounds.current = [];
     run.current += 1;
     setPhase({ kind: 'play', run: run.current });
   };
@@ -86,6 +102,7 @@ export function LearningGameSession({
       kind: 'end',
       summary,
       seconds: Math.round((performance.now() - started.current) / 1000),
+      rounds: rounds.current,
     });
   }, []);
 
@@ -164,7 +181,7 @@ export function LearningGameSession({
               size="lg"
               iconEnd={<ArrowLeft aria-hidden="true" />}
               onClick={() => {
-                onDone(phase.summary, phase.seconds);
+                onDone(phase.summary, phase.seconds, phase.rounds);
               }}
             >
               {doneLabel}
@@ -208,19 +225,21 @@ export function LearningGameSession({
 
   return (
     <LearningSettingsContext.Provider value={settings}>
-      <section className={styles.play} aria-labelledby="learning-play-title">
-        <h2 id="learning-play-title" ref={heading} tabIndex={-1} className="visually-hidden">
-          {game.name}
-        </h2>
-        <LearningGameBoard
-          key={phase.run}
-          slug={game.slug}
-          level={level}
-          mode={mode}
-          onComplete={complete}
-          {...(random ? { random } : {})}
-        />
-      </section>
+      <RoundLogContext.Provider value={recordRound}>
+        <section className={styles.play} aria-labelledby="learning-play-title">
+          <h2 id="learning-play-title" ref={heading} tabIndex={-1} className="visually-hidden">
+            {game.name}
+          </h2>
+          <LearningGameBoard
+            key={phase.run}
+            slug={game.slug}
+            level={level}
+            mode={mode}
+            onComplete={complete}
+            {...(random ? { random } : {})}
+          />
+        </section>
+      </RoundLogContext.Provider>
     </LearningSettingsContext.Provider>
   );
 }

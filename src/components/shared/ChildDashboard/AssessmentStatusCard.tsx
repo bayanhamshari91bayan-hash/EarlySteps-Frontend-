@@ -7,6 +7,7 @@ import type { AssessmentStatus } from '@/hooks/api/assessmentStatus';
 import { cx } from '@/utils/classNames';
 
 import styles from './AssessmentStatusCard.module.css';
+import { ProgressRing } from './ProgressRing';
 
 export interface AssessmentStatusCardProps {
   status: AssessmentStatus;
@@ -55,11 +56,24 @@ function summary(status: AssessmentStatus): {
  */
 export function AssessmentStatusCard({ status, to }: AssessmentStatusCardProps) {
   const { icon: Icon, label, detail } = summary(status);
+  const score = status.state === 'complete' ? Math.round(status.result.overallScore) : null;
+  const scoreText = score === null ? '' : ` النتيجة العامة ${score.toString()}%.`;
   return (
-    <Link to={to} className={styles.card} aria-label={`التقييم الأولي: ${label}. عرض التفاصيل`}>
-      <span className={styles.icon} aria-hidden="true">
-        <ClipboardCheck />
-      </span>
+    <Link
+      to={to}
+      className={styles.card}
+      aria-label={`التقييم الأولي: ${label}.${scoreText} عرض التفاصيل`}
+    >
+      {/* A completed assessment shows its overall score as a ring, like the plan (2026-12-11). */}
+      {score === null ? (
+        <span className={styles.icon} aria-hidden="true">
+          <ClipboardCheck />
+        </span>
+      ) : (
+        <span aria-hidden="true">
+          <ProgressRing value={score} label="النتيجة العامة للتقييم الأولي" />
+        </span>
+      )}
       <span className={styles.body}>
         <span className={styles.title}>التقييم الأولي</span>
         <span

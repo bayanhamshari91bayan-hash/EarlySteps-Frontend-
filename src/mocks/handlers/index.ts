@@ -1,6 +1,7 @@
 import { assessmentsHandlers } from './assessments';
 import { authHandlers } from './auth';
 import { chatHandlers } from './chat';
+import { childQuestionsHandlers } from './childQuestions';
 import { childrenHandlers } from './children';
 import { contentHandlers } from './content';
 import { reportsHandlers } from './reports';
@@ -19,5 +20,6 @@ export const handlers = [
   ...assessmentsHandlers,
   ...reportsHandlers,
   ...staffHandlers,
+  ...childQuestionsHandlers,
   ...chatHandlers,
 ];

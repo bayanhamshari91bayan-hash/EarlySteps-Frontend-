@@ -16,6 +16,7 @@ import {
   AssessmentStatusCard,
   ChildHero,
   PlanProgressCard,
+  PlanStatusBadge,
 } from '@/components/shared/ChildDashboard';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -24,6 +25,7 @@ import { SectionHeader } from '@/components/shared/SectionHeader';
 import { Button, getButtonClassName } from '@/components/ui/Button';
 import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import { AssessmentOverview, childFacts, TeacherFeedbackPanel } from '@/features/children';
+import { ChildQuestionsSection, useChildQuestionCounts } from '@/features/feedback';
 import { ChildReportEditor } from '@/features/reports';
 import { SpecialistPlanEditor, useSpecialistPlan } from '@/features/training-plans';
 import { useAssessmentStatus } from '@/hooks/api/assessmentStatus';
@@ -33,6 +35,7 @@ import { summarizePlan } from '@/services/api/planSummary';
 import { useSession } from '@/services/session';
 
 import styles from './ChildDashboardPage.module.css';
+import { PlanSections } from './PlanSections';
 
 type SpecialistTab = 'overview' | 'assessment' | 'plan' | 'notes' | 'reports';
 
@@ -66,6 +69,7 @@ export function SpecialistChildPage() {
   // The specialist/children list is the signed-in specialist's own children.
   const session = useSession();
   const assessment = useAssessmentStatus(child ? child.id : undefined);
+  const questionCounts = useChildQuestionCounts(child?.id ?? '');
   // The plan (and its figures) appears once the assessment is completed (or is not readable).
   const isPlanOpen = assessment.state === 'complete' || assessment.state === 'unavailable';
   const summary =
@@ -123,12 +127,7 @@ export function SpecialistChildPage() {
           <div className={styles.main} hidden={tab !== 'overview'}>
             <SectionHeader id="sp-overview" title="نظرة عامة" icon={LayoutDashboard} />
             {summary && summary.total > 0 ? (
-              <PlanProgressCard
-                summary={summary}
-                assessmentScore={
-                  assessment.state === 'complete' ? assessment.result.overallScore : undefined
-                }
-              />
+              <PlanProgressCard summary={summary} />
             ) : (
               <p className={styles.muted}>
                 تظهر نسبة إنجاز الخطة التدريبية هنا بعد إضافة أنشطة إلى الخطة.
@@ -157,13 +156,27 @@ export function SpecialistChildPage() {
             <AssessmentOverview status={assessment} detailsTo={paths.childAssessment(child.id)} />
           </div>
           <div className={styles.main} hidden={tab !== 'plan'}>
-            <SectionHeader id="sp-plan" title="الخطة التدريبية" icon={Target} iconTone="accent" />
-            <AssessmentPlanGate status={assessment}>
-              <SpecialistPlanEditor
-                child={{ id: child.id, name: child.fullName, teacherName: child.teacherName }}
-                showSummary={false}
-              />
-            </AssessmentPlanGate>
+            <SectionHeader
+              id="sp-plan"
+              title="الخطة التدريبية"
+              icon={Target}
+              iconTone="accent"
+              action={summary ? <PlanStatusBadge summary={summary} /> : null}
+            />
+            {/* Activities and the yes/no questions for the teacher as two sections (2026-12-11). */}
+            <PlanSections
+              questionsLabel="أسئلة للمعلم"
+              questionsCount={questionCounts.total}
+              activities={
+                <AssessmentPlanGate status={assessment}>
+                  <SpecialistPlanEditor
+                    child={{ id: child.id, name: child.fullName, teacherName: child.teacherName }}
+                    showSummary={false}
+                  />
+                </AssessmentPlanGate>
+              }
+              questions={<ChildQuestionsSection childId={child.id} viewer="Specialist" />}
+            />
           </div>
           <div className={styles.main} hidden={tab !== 'notes'}>
             <SectionHeader

@@ -1,5 +1,54 @@
 .hero {
+  position: relative;
+  isolation: isolate;
   padding-block: var(--space-12) var(--space-6);
+}
+
+/* Soft colour glows behind the hero. */
+.glowA,
+.glowB {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(60px);
+  pointer-events: none;
+}
+
+.glowA {
+  inset-block-start: -6rem;
+  inset-inline-start: -8rem;
+  inline-size: 32rem;
+  block-size: 32rem;
+  background: rgb(14 165 233 / 0.16);
+}
+
+.glowB {
+  inset-block-start: 8rem;
+  inset-inline-end: -6rem;
+  inline-size: 26rem;
+  block-size: 26rem;
+  background: rgb(124 58 237 / 0.14);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid rgb(79 70 229 / 0.15);
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.8);
+  color: var(--land-indigo);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-extrabold);
+  box-shadow: 0 4px 14px rgb(79 70 229 / 0.08);
+}
+
+.badge svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--land-amber);
 }
 
 @media (min-width: 48rem) {
@@ -40,9 +89,11 @@
 }
 
 .title {
-  margin-block-end: var(--space-8);
+  margin-block-end: var(--space-6);
+  color: var(--land-ink);
   font-size: var(--font-size-5xl);
-  line-height: 1.2;
+  font-weight: 900;
+  line-height: 1.25;
 }
 
 @media (min-width: 40rem) {
@@ -64,7 +115,6 @@
 .highlight {
   position: relative;
   display: inline-block;
-  color: var(--color-primary-strong);
 }
 
 /* Amber marker stroke behind the highlighted words (Replit design). */
@@ -73,21 +123,24 @@
   position: absolute;
   z-index: -1;
   inset-inline: 0;
-  inset-block-end: 0.15em;
-  block-size: 0.3em;
-  border-radius: var(--radius-xs);
-  background: var(--color-accent-soft);
+  inset-block-end: 0.08em;
+  block-size: 0.22em;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, rgb(245 158 11 / 0.35), rgb(251 191 36 / 0.55));
 }
 
 .titleText {
   position: relative;
   z-index: 0;
+  background: var(--land-gradient);
+  background-clip: text;
+  color: transparent;
 }
 
 .description {
-  max-inline-size: 36rem;
-  margin-block-end: var(--space-10);
-  color: var(--color-text-secondary);
+  max-inline-size: 34rem;
+  margin-block-end: var(--space-8);
+  color: #475569;
   font-size: var(--font-size-lg);
   line-height: var(--line-height-base);
 }
@@ -100,27 +153,47 @@
 
 .features {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-12);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-10);
   padding: 0;
   list-style: none;
   text-align: start;
 }
 
+@media (min-width: 64rem) {
+  .features {
+    justify-content: flex-start;
+  }
+}
+
 .feature {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  font-size: var(--font-size-lg);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid #e9e5ff;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
+  box-shadow: 0 2px 8px rgb(30 27 75 / 0.05);
 }
 
 .feature svg {
   flex-shrink: 0;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  color: var(--color-primary-strong);
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--land-sky);
+}
+
+.feature:nth-child(2) svg {
+  color: var(--land-indigo);
+}
+
+.feature:nth-child(3) svg {
+  color: var(--land-violet);
 }
 
 .ctas {
@@ -145,6 +218,17 @@
   }
 }
 
+.primaryCta {
+  border: 0;
+  background: var(--land-gradient);
+  box-shadow: 0 10px 24px rgb(79 70 229 / 0.3);
+}
+
+.primaryCta:hover {
+  background: var(--land-gradient);
+  filter: brightness(1.05);
+}
+
 .primaryCta svg {
   transition: transform var(--duration-fast) var(--ease-standard);
 }
@@ -164,7 +248,7 @@
   align-items: center;
   gap: var(--space-1);
   inline-size: max-content;
-  margin-block-start: var(--space-16);
+  margin-block-start: var(--space-12);
   margin-inline: auto;
   padding: var(--space-2);
   border-radius: var(--radius-card);

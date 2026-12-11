@@ -1,9 +1,24 @@
 .page {
+  /* Landing palette (client revision 2026-12-11): the logo's sky, indigo and violet, with amber. */
+  --land-ink: #1e1b4b;
+  --land-sky: #0ea5e9;
+  --land-indigo: #4f46e5;
+  --land-violet: #7c3aed;
+  --land-amber: #f59e0b;
+  --land-gradient: linear-gradient(120deg, #0ea5e9 0%, #4f46e5 55%, #7c3aed 100%);
+
   display: flex;
   flex-direction: column;
   min-block-size: 100dvh;
   overflow-x: clip;
-  background: var(--color-background);
+  background: #fbfaff;
+  color: var(--land-ink);
+}
+
+/* One rounded, friendly typeface for every landing heading (Cairo, heavy). */
+.page :is(h1, h2, h3) {
+  font-family: var(--font-family-base);
+  letter-spacing: 0;
 }
 
 .main {

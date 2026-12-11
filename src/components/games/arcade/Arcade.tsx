@@ -1,4 +1,5 @@
 import { ServerImage } from '@/components/shared/ServerImage';
+import { useRoundLog } from '@/components/games/shared/roundLog';
 import { mediaKeys } from '@/services/media/localMedia';
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Guide } from '../shared/Adventure';
@@ -92,6 +93,7 @@ function Journey(props: Props & { fallback: () => void; fail: () => void }) {
   const live = useRef(props);
   const advancing = useRef(false);
   const mission = missions[index];
+  const recordRound = useRoundLog();
   const { id, difficulty, selection } = props;
   useLayoutEffect(() => {
     live.current = props;
@@ -194,6 +196,17 @@ function Journey(props: Props & { fallback: () => void; fail: () => void }) {
   function advance() {
     if (!mission || advancing.current) return;
     advancing.current = true;
+    // One mission = one round for the specialist (client revision 2026-12-11).
+    recordRound({
+      prompt: mission.story,
+      childAnswer:
+        view.mistakes === 0
+          ? 'أنجزها من أول محاولة'
+          : `أنجزها بعد ${String(view.mistakes)} محاولات غير صحيحة`,
+      correctAnswer: null,
+      isCorrect: view.mistakes === 0,
+      attempts: view.mistakes + 1,
+    });
     const next = {
       correct: stats.correct + Number(view.mistakes === 0),
       total: stats.total + 1,
