@@ -84,6 +84,7 @@ export function MemoryPairs({ level, onComplete, random }: EngineProps<MemoryPai
 
   return (
     <div className={styles.game}>
+      <progress aria-label="الأزواج المكتشفة" value={matched.size} max={level.pairs.length} />
       <p className={styles.status} role="status">
         {message}
       </p>

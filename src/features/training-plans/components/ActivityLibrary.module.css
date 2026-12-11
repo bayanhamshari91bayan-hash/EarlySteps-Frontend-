@@ -1,0 +1,239 @@
+/* The activity library inside the plan (client revision 2026-12-11). */
+.library {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.categoryChip {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.categoryChip:hover {
+  border-color: var(--tone, var(--color-primary));
+}
+
+.categoryChip[aria-pressed='true'] {
+  border-color: var(--tone, var(--color-primary-strong));
+  background: var(--tone, var(--color-primary-strong));
+  color: var(--color-text-on-dark);
+}
+
+.selectAll {
+  justify-self: start;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-3);
+  max-block-size: min(28rem, 55vh);
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease;
+}
+
+.card:hover:not([data-state='assigned']) {
+  border-color: color-mix(in srgb, var(--tone, var(--color-primary)) 50%, transparent);
+}
+
+.card[data-state='selected'] {
+  border-color: var(--tone, var(--color-primary-strong));
+  background: color-mix(in srgb, var(--tone-soft, var(--color-primary-soft)) 55%, white);
+}
+
+.card[data-state='assigned'] {
+  border-style: dashed;
+  background: var(--color-surface-muted);
+}
+
+.cardLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  block-size: 100%;
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+.card[data-state='assigned'] .cardLabel {
+  cursor: default;
+}
+
+/* The real checkbox stays focusable for the keyboard; the tick is its visual. */
+.checkbox {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.tick {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: transparent;
+  pointer-events: none;
+}
+
+.tick svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  stroke-width: 3;
+}
+
+.checkbox:focus-visible + .tick {
+  outline: 2px solid var(--tone, var(--color-primary-strong));
+  outline-offset: 2px;
+}
+
+.card[data-state='selected'] .tick {
+  border-color: var(--tone, var(--color-primary-strong));
+  background: var(--tone, var(--color-primary-strong));
+  color: var(--color-text-on-dark);
+}
+
+.card[data-state='assigned'] .tick {
+  border-color: var(--color-success, #047857);
+  background: var(--color-success, #047857);
+  color: var(--color-text-on-dark);
+}
+
+.icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  overflow: hidden;
+  border-radius: var(--radius-md, 0.75rem);
+  background: var(--tone-soft, var(--color-primary-soft));
+  color: var(--tone, var(--color-primary-strong));
+}
+
+.card[data-kind='game'] .icon {
+  background: var(--color-accent-soft, #fef3c7);
+  color: var(--color-accent-strong, #b45309);
+}
+
+.icon svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.iconImage {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding-inline-end: var(--space-6);
+}
+
+.title {
+  font-weight: var(--font-weight-extrabold);
+  line-height: 1.4;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.meta {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-secondary);
+}
+
+.assigned {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-success, #047857);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.count {
+  margin-inline-end: auto;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+/* Phones: one scroll (the dialog's) and the three kinds in one row. */
+@media (max-width: 40rem) {
+  .grid {
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  .library [role='tablist'] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .library [role='tab'] {
+    justify-content: center;
+    padding-inline: var(--space-1);
+    font-size: var(--font-size-sm);
+  }
+
+  .library [role='tab'] svg {
+    display: none;
+  }
+}

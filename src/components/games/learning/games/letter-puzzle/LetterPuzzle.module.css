@@ -1,0 +1,90 @@
+.workshop {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.bench {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 40rem) {
+  .bench {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
+.blueprint {
+  aspect-ratio: 1;
+  max-inline-size: 22rem;
+  inline-size: 100%;
+  margin-inline: auto;
+  padding: var(--space-2);
+  background: #eff6ff;
+}
+
+.blueprintArt {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.dotZones {
+  display: grid;
+  gap: var(--space-3);
+  align-content: center;
+}
+
+.dotZone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dotTarget {
+  flex: 1;
+  flex-direction: row;
+  justify-content: space-between;
+  min-block-size: 4.5rem;
+  font-weight: var(--font-weight-extrabold);
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+}
+
+.dotCount {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.dotCount svg {
+  inline-size: 1.25rem;
+}
+
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: rgb(146 64 14 / 0.08);
+}
+
+.piece {
+  inline-size: 6.5rem;
+  block-size: 6.5rem;
+  padding: var(--space-1);
+}
+
+.pieceArt {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.dotPiece {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background: #0f172a;
+}

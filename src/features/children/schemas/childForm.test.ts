@@ -9,19 +9,19 @@ describe('childFormSchema', () => {
     });
   });
 
-  it.each(['0', '1', '11', '19', '5.5', 'abc'])('rejects age %s (range 2–10)', (age) => {
+  it.each(['0', '2', '3', '11', '19', '5.5', 'abc'])('rejects age %s (range 4–10)', (age) => {
     const result = childFormSchema.safeParse({ name: 'سارة', age, gender: 'ولد' });
     expect(result.success).toBe(false);
   });
 
-  it.each(['2', '10'])('accepts the boundary age %s', (age) => {
+  it.each(['4', '10'])('accepts the boundary age %s', (age) => {
     expect(childFormSchema.safeParse({ name: 'سارة', age, gender: 'ولد' }).success).toBe(true);
   });
 
-  it('explains the 2–10 range in Arabic', () => {
+  it('explains the 4–10 range in Arabic', () => {
     const result = childFormSchema.safeParse({ name: 'سارة', age: '11', gender: 'ولد' });
     expect(result.error?.issues[0]?.message).toBe(
-      'يجب أن يكون العمر عدداً صحيحاً من 2 إلى 10 سنوات',
+      'يجب أن يكون العمر عدداً صحيحاً من 4 إلى 10 سنوات',
     );
   });
 

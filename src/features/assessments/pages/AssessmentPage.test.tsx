@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
 import { RoleAreaContext } from '@/hooks/useRoleArea';
-import { MOCK_CATEGORY_IDS, mockCategories } from '@/mocks/fixtures/content';
+import { MOCK_CATEGORY_IDS, mockAssessmentGames, mockCategories } from '@/mocks/fixtures/content';
 import { apiUrl } from '@/mocks/http';
 import { server } from '@/mocks/server';
 import { renderWithRouter } from '@/test/renderWithRouter';
@@ -125,6 +125,61 @@ describe('AssessmentPage (initial assessment)', () => {
       expect(completed).toBe(true);
       expect(screen.getByText(/تم إرسال 5 أسئلة/)).toBeInTheDocument();
       expect(screen.queryByText(/%|درجة|نتيجتك/)).not.toBeInTheDocument();
+    },
+    LONG_FLOW,
+  );
+
+  it(
+    'plays the chosen ready test after the questions and sends its result before completing',
+    async () => {
+      // Only «الحروف والقراءة», with «اختبار الحروف 1» chosen by the admin (backend 2026-12-09).
+      const math = mockCategories.find((category) => category.id === MOCK_CATEGORY_IDS.math);
+      if (math) math.isInInitialAssessment = false;
+      mockAssessmentGames.push({ categoryId: MOCK_CATEGORY_IDS.reading, slug: 'letters-test-1' });
+      const results: unknown[] = [];
+      server.use(
+        http.post(
+          apiUrl('initial-assessment/:id/games/:slug/result'),
+          async ({ request, params }) => {
+            results.push({ slug: params.slug, ...((await request.json()) as object) });
+            return HttpResponse.json({ ok: true });
+          },
+        ),
+        http.post(apiUrl('initial-assessment/:id/complete'), () =>
+          HttpResponse.json({ message: 'تم إنهاء التقييم.' }),
+        ),
+      );
+      renderAssessment();
+      await start();
+
+      await tap('بطة');
+      await next();
+      await tap('ق');
+      expect(screen.getByRole('button', { name: 'التالي' })).toBeEnabled();
+      await next();
+
+      expect(await screen.findByRole('heading', { name: 'اختبار الحروف 1' })).toBeInTheDocument();
+      await tap('ب');
+      await next();
+      await tap('موز');
+      await tap('مفتاح');
+      await next();
+      await tap('ق');
+      await tap('ل');
+      await tap('م');
+      await next();
+
+      expect(await screen.findByRole('heading', { name: 'تم إرسال التقييم' })).toBeInTheDocument();
+      expect(results).toEqual([
+        expect.objectContaining({
+          slug: 'letters-test-1',
+          categoryId: MOCK_CATEGORY_IDS.reading,
+          score: 100,
+          correctCount: 3,
+          totalCount: 3,
+        }),
+      ]);
+      expect(screen.getByText(/ونتائج 1 من الألعاب والاختبارات/)).toBeInTheDocument();
     },
     LONG_FLOW,
   );

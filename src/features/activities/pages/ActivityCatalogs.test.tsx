@@ -54,7 +54,7 @@ describe('GamesCatalogPage', () => {
     expect(screen.getAllByRole('article')).toHaveLength(GAMES.length);
     expect(screen.getByRole('link', { name: 'العب: فقّع البالون' })).toHaveAttribute(
       'href',
-      '/teacher/games/balloon-pop/play',
+      '/teacher/games/balloon-pop/play?level=easy',
     );
   });
 

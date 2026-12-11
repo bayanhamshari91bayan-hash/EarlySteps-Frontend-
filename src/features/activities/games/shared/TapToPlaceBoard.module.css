@@ -89,3 +89,14 @@
   color: var(--color-text-secondary);
   font-weight: var(--font-weight-bold);
 }
+.line {
+  border-radius: 24px;
+  background: #fff6da;
+}
+.token {
+  box-shadow: 0 5px #8563a9;
+  border-radius: 15px 25px 15px 25px;
+}
+.placedToken {
+  box-shadow: 0 4px #267769;
+}

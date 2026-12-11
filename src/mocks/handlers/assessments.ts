@@ -2,15 +2,17 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 
 import { mockId, registerMockTable } from '../db';
 import {
+  gameKey,
   isMockAnswerCorrect,
   MOCK_ACTIVITY_QUESTIONS,
   MOCK_ASSESSMENT_QUESTIONS,
   mockAssessmentSessions,
   type MockAssessmentSession,
+  type MockGameAnswer,
   type MockQuestion,
 } from '../fixtures/assessmentQuestions';
 import { findMockChild } from '../fixtures/children';
-import { mockCategories } from '../fixtures/content';
+import { mockAssessmentGames, mockCategories } from '../fixtures/content';
 import { mockPlanActivities } from '../fixtures/planActivities';
 import {
   apiUrl,
@@ -77,6 +79,9 @@ export const assessmentsHandlers: HttpHandler[] = [
         id: category.id,
         name: category.name,
         questions: MOCK_ASSESSMENT_QUESTIONS[category.id] ?? [],
+        games: mockAssessmentGames
+          .filter((game) => game.categoryId === category.id)
+          .map((game) => game.slug),
       }));
     mockAssessmentSessions.set(assessmentId, {
       id: assessmentId,
@@ -84,6 +89,7 @@ export const assessmentsHandlers: HttpHandler[] = [
       sections,
       questions: sections.flatMap((section) => section.questions),
       answers: new Map(),
+      gameResults: new Map(),
       completed: false,
     });
     // Live shape (verified 2026-10-14): `categories: [{ id, name, order, questions }]`.
@@ -94,6 +100,11 @@ export const assessmentsHandlers: HttpHandler[] = [
         name: section.name,
         order: index + 1,
         questions: section.questions.map(hideAnswers),
+        games: section.games.map((slug, order) => ({
+          categoryId: section.id,
+          gameSlug: slug,
+          order: order + 1,
+        })),
       })),
     });
   }),
@@ -119,11 +130,52 @@ export const assessmentsHandlers: HttpHandler[] = [
     return HttpResponse.json({ questionId: question.id, isCorrect });
   }),
 
+  // Backend change 2026-12-09: the result of one ready game / test of the assessment.
+  http.post(
+    apiUrl('initial-assessment/:assessmentId/games/:slug/result'),
+    async ({ request, params }) => {
+      const user = requireRole(request, ['Parent']);
+      if (user instanceof Response) return user;
+      const session = mockAssessmentSessions.get(String(params.assessmentId));
+      if (!session) return notFound(`Assessment not found: ${String(params.assessmentId)}`);
+      const body = (await request.json()) as {
+        categoryId?: string;
+        score?: number;
+        correctCount?: number | null;
+        totalCount?: number | null;
+        durationSeconds?: number | null;
+        answers?: MockGameAnswer[] | null;
+      };
+      const slug = String(params.slug);
+      const section = session.sections.find((item) => item.id === body.categoryId);
+      if (!section?.games.includes(slug)) {
+        return badRequest('Game does not belong to this assessment.');
+      }
+      const score = body.score ?? -1;
+      if (score < 0 || score > 100) return badRequest('Score must be between 0 and 100.');
+      const key = gameKey(section.id, slug);
+      if (session.gameResults.has(key)) return badRequest('This game has already been played.');
+      session.gameResults.set(key, {
+        score,
+        correctCount: body.correctCount ?? null,
+        totalCount: body.totalCount ?? null,
+        durationSeconds: body.durationSeconds ?? null,
+        answers: body.answers ?? [],
+      });
+      return HttpResponse.json({ categoryId: section.id, gameSlug: slug, score });
+    },
+  ),
+
   http.post(apiUrl('initial-assessment/:assessmentId/complete'), ({ request, params }) => {
     const user = requireRole(request, ['Parent']);
     if (user instanceof Response) return user;
     const session = mockAssessmentSessions.get(String(params.assessmentId));
-    if (!session || session.answers.size < session.questions.length) {
+    const gameCount = session?.sections.reduce((sum, item) => sum + item.games.length, 0) ?? 0;
+    if (
+      !session ||
+      session.answers.size < session.questions.length ||
+      session.gameResults.size < gameCount
+    ) {
       return HttpResponse.json({ message: CANNOT_COMPLETE });
     }
     session.completed = true;
@@ -161,21 +213,38 @@ function correctOptions(question: MockQuestion) {
   return question.options.filter((item) => item.isCorrect).map(option);
 }
 
+/** Backend rule (2026-12-09): the mean of every item — a question 100 or 0, a game its score. */
+function itemsScore(
+  session: MockAssessmentSession,
+  questions: readonly MockQuestion[],
+  games: readonly { categoryId: string; slug: string }[],
+): number {
+  const scores = [
+    ...questions.map((question) => (session.answers.get(question.id)?.isCorrect ? 100 : 0)),
+    ...games.map(
+      (game) => session.gameResults.get(gameKey(game.categoryId, game.slug))?.score ?? 0,
+    ),
+  ];
+  return scores.length === 0 ? 0 : scores.reduce((sum, value) => sum + value, 0) / scores.length;
+}
+
+const sectionGames = (section: MockAssessmentSession['sections'][number]) =>
+  section.games.map((slug) => ({ categoryId: section.id, slug }));
+
 function mockResult(session: MockAssessmentSession, withDetails: boolean) {
   const verdict = (id: string) => session.answers.get(id)?.isCorrect ?? false;
-  const all = session.questions;
   return {
     childId: session.childId,
     childName: findMockChild(session.childId)?.fullName ?? 'طفل تجريبي',
     parentId: 'u-parent',
     parentName: 'محمد أحمد',
-    overallScore: percent(all.filter((question) => verdict(question.id)).length, all.length),
+    overallScore: itemsScore(session, session.questions, session.sections.flatMap(sectionGames)),
     categories: session.sections.map((category) => {
       const correct = category.questions.filter((question) => verdict(question.id)).length;
       return {
         categoryId: category.id,
         categoryName: category.name,
-        percentage: Math.round(percent(correct, category.questions.length)),
+        percentage: Math.round(itemsScore(session, category.questions, sectionGames(category))),
         totalQuestions: withDetails ? category.questions.length : 0,
         correctAnswers: withDetails ? correct : 0,
         questions: withDetails
@@ -193,6 +262,17 @@ function mockResult(session: MockAssessmentSession, withDetails: boolean) {
               correctAnswers: correctOptions(question),
             }))
           : [],
+        games: category.games.map((slug) => {
+          const result = session.gameResults.get(gameKey(category.id, slug));
+          return {
+            gameSlug: slug,
+            score: result?.score ?? 0,
+            correctCount: result?.correctCount ?? null,
+            totalCount: result?.totalCount ?? null,
+            durationSeconds: result?.durationSeconds ?? null,
+            answers: result?.answers ?? [],
+          };
+        }),
       };
     }),
     assessmentId: session.id,
@@ -250,6 +330,43 @@ registerMockTable(() => {
  * empty answers → 400, a second submit → 409.
  */
 assessmentsHandlers.push(
+  // Backend 2026-12-11: a finished plan game is saved once (no replay).
+  http.post(
+    apiUrl('TrainingPlan/children/:childId/activities/:planActivityId/complete-game'),
+    async ({ request, params }) => {
+      const user = currentUser(request);
+      if (!user) return unauthorized();
+      if (user.role !== 'Parent') return forbidden();
+      const child = findMockChild(String(params.childId));
+      if (child?.parentId !== user.id) return forbidden();
+      const row = mockPlanActivities.find(
+        (item) =>
+          item.childId === params.childId &&
+          item.id === params.planActivityId &&
+          item.type === 'ألعاب',
+      );
+      if (!row) return notFound('اللعبة غير موجودة في الخطة التدريبية.');
+      if (row.isCompleted) {
+        return HttpResponse.json({ message: 'تم إرسال نتيجة هذا النشاط مسبقًا.' }, { status: 409 });
+      }
+      const body = (await request.json()) as {
+        score?: number | null;
+        correctCount?: number | null;
+        totalCount?: number | null;
+      };
+      const total = body.totalCount ?? null;
+      const correct = body.correctCount ?? null;
+      if (correct !== null && total !== null && total > 0) {
+        row.correctAnswers = correct;
+        row.wrongAnswers = total - correct;
+      }
+      row.score = body.score ?? 100;
+      row.isCompleted = true;
+      row.completedAt = new Date().toISOString();
+      return HttpResponse.json({ message: 'تم حفظ نتيجة اللعبة.' });
+    },
+  ),
+
   http.post(
     apiUrl('TrainingPlan/children/:childId/activities/:planActivityId/submit'),
     async ({ request, params }) => {

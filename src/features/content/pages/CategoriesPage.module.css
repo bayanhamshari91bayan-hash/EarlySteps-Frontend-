@@ -1,0 +1,168 @@
+/* Admin categories (client revision 2026-12-09): colourful cards, the whole card opens the category. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  --tone: var(--color-info);
+  --tone-strong: var(--color-info-strong);
+  --tone-soft: var(--color-info-soft);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.card[data-tone='letters'] {
+  --tone: var(--color-primary);
+  --tone-strong: var(--color-primary-strong);
+  --tone-soft: var(--color-primary-soft);
+}
+
+.card[data-tone='reading'] {
+  --tone: var(--color-success);
+  --tone-strong: var(--color-success-strong);
+  --tone-soft: var(--color-success-soft);
+}
+
+.card[data-tone='math'] {
+  --tone: var(--color-warning);
+  --tone-strong: var(--color-warning-strong);
+  --tone-soft: var(--color-warning-soft);
+}
+
+.card[data-tone='thinking'] {
+  --tone: var(--color-violet);
+  --tone-strong: var(--color-violet-strong);
+  --tone-soft: var(--color-violet-soft);
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: var(--tone);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: linear-gradient(135deg, var(--tone-soft), var(--color-surface));
+  border-block-end: 4px solid var(--tone);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--tone);
+  color: var(--color-text-on-dark);
+  box-shadow: var(--shadow-xs);
+}
+
+.icon svg {
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* The link covers the whole card, so a click anywhere opens the category. */
+.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.card:has(.link:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A card with its menu open stays above the cards after it. */
+.card:has([aria-expanded='true']) {
+  z-index: 2;
+}
+
+/* The «⋮» menu stays clickable above the card-wide link. */
+.tools {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card:hover,
+  .card:focus-within {
+    transform: none;
+  }
+}

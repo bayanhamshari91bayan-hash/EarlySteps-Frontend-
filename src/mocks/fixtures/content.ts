@@ -161,6 +161,8 @@ export const mockActivities: MockActivityRow[] = [];
 export const mockQuestions: MockQuestionRow[] = [];
 /** Question ids added to the initial assessment (the API cannot list them). */
 export const mockAssessmentQuestionIds = new Set<string>();
+/** Ready games / tests (code slugs) chosen per category (`initial-assessment/games`). */
+export const mockAssessmentGames: { categoryId: string; slug: string }[] = [];
 
 registerMockTable(() => {
   mockCategories.splice(0, mockCategories.length, ...INITIAL_CATEGORIES.map((row) => ({ ...row })));
@@ -174,4 +176,5 @@ registerMockTable(() => {
     })),
   );
   mockAssessmentQuestionIds.clear();
+  mockAssessmentGames.splice(0, mockAssessmentGames.length);
 });

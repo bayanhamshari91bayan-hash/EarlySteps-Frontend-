@@ -61,7 +61,7 @@ describe('ChildPlansPage — read-only roles', () => {
     expect(within(summary).getByText('المتبقية').nextElementSibling).toHaveTextContent('1');
     expect(within(summary).queryByText('متوسط النتيجة')).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '1 من 2 أنشطة منجزة');
-    expect(screen.queryByRole('button', { name: 'إضافة نشاط' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إضافة أنشطة' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /إزالة/ })).not.toBeInTheDocument();
   });
 
@@ -118,12 +118,14 @@ describe('ChildPlansPage — specialist', () => {
     renderPlans('Specialist', YOUSEF);
     await screen.findByRole('table', { name: 'أنشطة الخطة التدريبية' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'إضافة نشاط' }));
-    const dialog = await screen.findByRole('dialog', { name: 'إضافة نشاط إلى الخطة' });
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة أنشطة' }));
+    const dialog = await screen.findByRole('dialog', { name: 'إضافة أنشطة إلى الخطة' });
+    // Every activity of the site in one library (client revision 2026-12-11).
     expect(await within(dialog).findAllByText('مُضاف إلى الخطة')).toHaveLength(2);
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'إضافة «اختبار الذاكرة القصيرة» إلى الخطة' }),
+      within(dialog).getByRole('checkbox', { name: 'اختيار «اختبار الذاكرة القصيرة»' }),
     );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'إضافة إلى الخطة (1)' }));
 
     expect(
       await within(dialog).findByText('تمت إضافة «اختبار الذاكرة القصيرة» إلى الخطة.'),
@@ -144,7 +146,7 @@ describe('ChildPlansPage — specialist', () => {
         apiUrl('TrainingPlan/specialist/children/:childId/available-activities'),
         ({ request }) =>
           HttpResponse.json(
-            new URL(request.url).searchParams.get('type') === 'game'
+            new URL(request.url).searchParams.get('type') !== 'test'
               ? [
                   {
                     id: 'g-real',
@@ -173,13 +175,14 @@ describe('ChildPlansPage — specialist', () => {
     renderPlans('Specialist', YOUSEF);
     await screen.findByRole('table', { name: 'أنشطة الخطة التدريبية' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'إضافة نشاط' }));
-    const dialog = await screen.findByRole('dialog', { name: 'إضافة نشاط إلى الخطة' });
-    await userEvent.click(within(dialog).getByRole('tab', { name: /ألعاب/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة أنشطة' }));
+    const dialog = await screen.findByRole('dialog', { name: 'إضافة أنشطة إلى الخطة' });
+    await userEvent.click(within(dialog).getByRole('tab', { name: /الألعاب/ }));
     expect(await within(dialog).findByText('صيد الحروف')).toBeInTheDocument();
     await userEvent.click(
-      within(dialog).getByRole('button', { name: 'إضافة «صيد حروف الحيوانات» إلى الخطة' }),
+      within(dialog).getByRole('checkbox', { name: 'اختيار «صيد حروف الحيوانات»' }),
     );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'إضافة إلى الخطة (1)' }));
 
     expect(
       await within(dialog).findByText('تمت إضافة «صيد حروف الحيوانات» إلى الخطة.'),
@@ -187,15 +190,83 @@ describe('ChildPlansPage — specialist', () => {
     expect(body).toEqual({ activityId: 'g-real' });
   });
 
-  it('lists games in the second tab', async () => {
+  it('lists the platform games too and adds one by its slug (the server creates it)', async () => {
+    const posted: unknown[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST')
+        void request
+          .clone()
+          .json()
+          .then((body) => posted.push(body));
+    });
     renderPlans('Specialist', YOUSEF);
     await screen.findByRole('table', { name: 'أنشطة الخطة التدريبية' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'إضافة نشاط' }));
-    const dialog = await screen.findByRole('dialog', { name: 'إضافة نشاط إلى الخطة' });
-    await userEvent.click(within(dialog).getByRole('tab', { name: /ألعاب/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة أنشطة' }));
+    const dialog = await screen.findByRole('dialog', { name: 'إضافة أنشطة إلى الخطة' });
+    await userEvent.click(within(dialog).getByRole('tab', { name: /الألعاب/ }));
+    expect(await within(dialog).findByText('دفتر التتبّع')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('من ألعاب المنصة').length).toBeGreaterThan(1);
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'اختيار «دفتر التتبّع»' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'إضافة إلى الخطة (1)' }));
 
+    expect(
+      await within(dialog).findByText('تمت إضافة «دفتر التتبّع» إلى الخطة.'),
+    ).toBeInTheDocument();
+    expect(posted).toContainEqual({
+      gameSlug: 'letter-tracing',
+      gameTitle: 'دفتر التتبّع',
+      gameDescription: expect.any(String) as unknown,
+      categoryName: 'الحروف والكتابة',
+    });
+    // Now a real activity of the plan: shown as added, no longer a template.
+    expect(
+      await within(dialog).findByRole('checkbox', { name: '«دفتر التتبّع» مُضاف إلى الخطة' }),
+    ).toBeDisabled();
+    server.events.removeAllListeners();
+  });
+
+  it('adds several ticked activities in one go', async () => {
+    const posted: unknown[] = [];
+    server.use(
+      http.post(
+        apiUrl('TrainingPlan/specialist/children/:childId/activities'),
+        async ({ request }) => {
+          posted.push(await request.json());
+          return HttpResponse.json({ message: 'ok', activity: { trainingPlanActivityId: 'pa' } });
+        },
+      ),
+    );
+    renderPlans('Specialist', YOUSEF);
+    await screen.findByRole('table', { name: 'أنشطة الخطة التدريبية' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة أنشطة' }));
+    const dialog = await screen.findByRole('dialog', { name: 'إضافة أنشطة إلى الخطة' });
+    const boxes = await within(dialog).findAllByRole('checkbox', { name: /^اختيار/ });
+    expect(boxes.length).toBeGreaterThan(1);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'تحديد كل الظاهر' }));
+    const count = boxes.length;
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: `إضافة إلى الخطة (${String(count)})` }),
+    );
+
+    expect(
+      await within(dialog).findByText(`تمت إضافة ${String(count)} أنشطة إلى الخطة.`),
+    ).toBeInTheDocument();
+    expect(posted).toHaveLength(count);
+  });
+
+  it('shows tests and games together, and only games in the games tab', async () => {
+    renderPlans('Specialist', YOUSEF);
+    await screen.findByRole('table', { name: 'أنشطة الخطة التدريبية' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'إضافة أنشطة' }));
+    const dialog = await screen.findByRole('dialog', { name: 'إضافة أنشطة إلى الخطة' });
     expect(await within(dialog).findByText('مطابقة البطاقات')).toBeInTheDocument();
+    expect(within(dialog).getByText('اختبار الحروف')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('tab', { name: /الألعاب/ }));
+
+    expect(within(dialog).getByText('مطابقة البطاقات')).toBeInTheDocument();
     expect(within(dialog).queryByText('اختبار الحروف')).not.toBeInTheDocument();
   });
 
@@ -289,11 +360,12 @@ describe('ChildPlansPage — results (specialist)', () => {
 
 describe('ChildPlansPage — first activity (live behaviour)', () => {
   async function addFirstActivity() {
-    await userEvent.click(await screen.findByRole('button', { name: 'إضافة نشاط' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'إضافة أنشطة' }));
     const dialog = await screen.findByRole('dialog');
-    const [add] = await within(dialog).findAllByRole('button', { name: /إضافة/ });
-    if (!add) throw new Error('no add button');
-    await userEvent.click(add);
+    const [pick] = await within(dialog).findAllByRole('checkbox', { name: /^اختيار/ });
+    if (!pick) throw new Error('no activity to pick');
+    await userEvent.click(pick);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'إضافة إلى الخطة (1)' }));
     return dialog;
   }
 

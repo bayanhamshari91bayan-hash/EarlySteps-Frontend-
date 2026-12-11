@@ -47,17 +47,27 @@ function buildAreaNav(role: AreaRole, unreadMessages: number): NavLinkItem[] {
           { to: ADMIN_PATHS.content, label: 'إدارة المحتوى', icon: FolderCog },
         ]
       : []),
-    ...(showPracticeCatalogs
+    // Parent, Teacher and Specialist never get standalone Tests / Games tabs: children reach games
+    // and tests only through the assigned training plan and the initial assessment (redesign
+    // 2026-12). The static practice catalogs stay listed for the Admin in development mock mode.
+    ...(showPracticeCatalogs && role === 'Admin'
       ? [
           { to: paths.tests, label: 'الاختبارات', icon: BrainCircuit },
           { to: paths.games, label: 'الألعاب', icon: Gamepad2 },
         ]
       : []),
-    // The Specialist writes reports (2026-10); the Parent reads them again (2026-11).
-    ...(role === 'Specialist' || role === 'Parent'
+    // The Specialist writes reports (2026-10). The Parent has no reports tab (client revision
+    // 2026-12-10).
+    // The Admin reads every specialist's reports (client revision 2026-12-10).
+    ...(role === 'Specialist' || role === 'Admin'
       ? [{ to: paths.reports, label: 'التقارير', icon: FileText }]
       : []),
-    { to: paths.messages, label: 'الرسائل', icon: MessageCircle, badgeCount: unreadMessages },
+    // No messages entry for the Admin (client revision 2026-12-10).
+    ...(role === 'Admin'
+      ? []
+      : [
+          { to: paths.messages, label: 'الرسائل', icon: MessageCircle, badgeCount: unreadMessages },
+        ]),
   ];
 }
 

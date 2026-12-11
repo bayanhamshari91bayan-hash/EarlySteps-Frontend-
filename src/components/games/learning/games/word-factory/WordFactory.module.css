@@ -1,0 +1,194 @@
+.factory {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.machine {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'order mould'
+    'gears lever';
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 4px solid #64748b;
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, #e2e8f0, #cbd5e1);
+  box-shadow: inset 0 -6px 0 rgb(51 65 85 / 0.2);
+}
+
+.machineOn {
+  border-color: var(--color-success-strong);
+  box-shadow:
+    inset 0 -6px 0 rgb(51 65 85 / 0.2),
+    0 0 0 6px rgb(20 184 166 / 0.25);
+}
+
+.orderCard {
+  grid-area: order;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.orderLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.mould {
+  grid-area: mould;
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: #475569;
+  list-style: none;
+}
+
+.slot {
+  inline-size: clamp(3.5rem, 13vw, 4.5rem);
+  block-size: clamp(3.5rem, 13vw, 4.5rem);
+  min-block-size: 0;
+  padding: 0;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.slotWrong {
+  border-style: solid;
+  border-color: var(--color-warning-strong);
+  background: var(--color-warning-soft);
+}
+
+.preview {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  font-weight: var(--font-weight-black);
+  text-align: center;
+}
+
+.gears {
+  grid-area: gears;
+  display: flex;
+  align-items: flex-end;
+  color: #475569;
+}
+
+.gear {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+}
+
+.gearSmall {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin-inline-start: -0.5rem;
+}
+
+.machineOn .gear {
+  color: var(--color-success-strong);
+  animation: spin 1.6s linear infinite;
+}
+
+.machineOn .gearSmall {
+  animation-direction: reverse;
+}
+
+.lever {
+  grid-area: lever;
+  justify-self: end;
+}
+
+.product {
+  position: absolute;
+  inset-inline-end: var(--space-4);
+  inset-block-start: calc(-1 * var(--space-6));
+  display: grid;
+  justify-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  font-size: var(--font-size-xl);
+}
+
+.belt {
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-card);
+  background: repeating-linear-gradient(90deg, #334155 0 18px, #475569 18px 36px);
+  background-size: 36px 100%;
+  animation: belt 3s linear infinite;
+  overflow: hidden;
+}
+
+.beltTrack {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.crate {
+  inline-size: clamp(3.75rem, 15vw, 4.75rem);
+  block-size: clamp(3.75rem, 15vw, 4.75rem);
+  border-color: #b7793f;
+  background: #fde68a;
+}
+
+.beltEmpty {
+  inline-size: clamp(3.75rem, 15vw, 4.75rem);
+  block-size: clamp(3.75rem, 15vw, 4.75rem);
+  border-radius: var(--radius-card);
+  border: 2px dashed rgb(255 255 255 / 0.25);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes belt {
+  to {
+    background-position: -36px 0;
+  }
+}
+
+@media (max-width: 30rem) {
+  .machine {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'order' 'mould' 'lever';
+  }
+
+  .gears {
+    display: none;
+  }
+
+  .lever {
+    justify-self: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .belt,
+  .machineOn .gear {
+    animation: none;
+  }
+}

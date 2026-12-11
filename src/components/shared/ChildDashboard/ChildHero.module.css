@@ -5,7 +5,7 @@
   align-items: center;
   padding: var(--space-6);
   border-radius: var(--radius-xl);
-  background: var(--gradient-brand);
+  background: var(--gradient-role, var(--gradient-brand));
   color: var(--color-text-on-dark);
   box-shadow: var(--shadow-card);
 }
@@ -107,11 +107,90 @@
   background: var(--color-surface);
   color: var(--color-primary-strong);
 }
+/* Light background in the area's colour (--tone / --tone-soft from the layout). */
+.hero[data-tone='tinted'] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(
+    100deg,
+    var(--tone-soft, #ede9fe) 0%,
+    color-mix(in srgb, var(--tone-soft, #ede9fe) 45%, white) 55%,
+    var(--tone-soft, #ede9fe) 100%
+  );
+  color: color-mix(in srgb, var(--tone, #6d28d9) 70%, black);
+}
+.hero[data-tone='tinted']::before,
+.hero[data-tone='tinted']::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone, #6d28d9) 12%, transparent);
+}
+.hero[data-tone='tinted']::before {
+  inset-block-start: -3rem;
+  inset-inline-end: -2rem;
+  inline-size: 10rem;
+  block-size: 10rem;
+}
+.hero[data-tone='tinted']::after {
+  inset-block-end: -4rem;
+  inset-inline-start: 30%;
+  inline-size: 12rem;
+  block-size: 8rem;
+}
+.hero[data-tone='tinted'] .eyebrow {
+  color: var(--tone, #6d28d9);
+  font-weight: var(--font-weight-bold);
+  opacity: 1;
+}
+.hero[data-tone='tinted'] .fact {
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-surface);
+  color: color-mix(in srgb, var(--tone, #6d28d9) 80%, black);
+  font-weight: var(--font-weight-bold);
+  box-shadow: var(--shadow-card);
+}
+.hero[data-tone='tinted'] .fact svg {
+  color: var(--tone, #6d28d9);
+}
+.hero[data-tone='tinted'] .name {
+  font-size: clamp(var(--font-size-2xl), 3.4vw, 2.5rem);
+}
+.hero[data-tone='tinted'] .body {
+  gap: var(--space-5);
+}
+.body .kidAvatar {
+  inline-size: 7.5rem;
+  block-size: 7.5rem;
+}
 @media (max-width: 40rem) {
+  .hero[data-tone='tinted'] .body {
+    flex-direction: column;
+    text-align: center;
+  }
+  .hero[data-tone='tinted'] .facts {
+    justify-content: center;
+  }
   .hero {
     padding: var(--space-4);
   }
   .progress {
     flex-basis: 100%;
   }
+}
+
+/* Gender chip like the child cards: ♀ بنت in pink, ♂ ولد in blue (client revision 2026-12-11). */
+.hero .fact[data-gender='girl'] {
+  background: #fde4ef;
+  color: #be185d;
+}
+.hero .fact[data-gender='boy'] {
+  background: #e0edff;
+  color: #1d4ed8;
+}
+.symbol {
+  font-size: var(--font-size-md);
+  line-height: 1;
 }

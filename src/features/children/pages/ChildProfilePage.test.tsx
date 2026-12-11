@@ -21,9 +21,10 @@ function renderProfile(role: AreaRole, childId: string) {
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
-/** The value of a stat card (label paragraph → value paragraph). */
-function statValue(container: HTMLElement, label: string): string | null {
-  return within(container).getByText(label).nextElementSibling?.textContent ?? null;
+/** Client revision 2026-12-10: assessment, plan and report are tabs — open one, return its panel. */
+async function openSection(name: string) {
+  await userEvent.click(screen.getByRole('tab', { name }));
+  return screen.getByRole('region', { name });
 }
 
 describe('ChildProfilePage — resolving the child', () => {
@@ -33,7 +34,10 @@ describe('ChildProfilePage — resolving the child', () => {
     expect(await heading('يوسف')).toBeInTheDocument();
     const details = screen.getByRole('list', { name: 'بيانات الطفل' });
     expect(within(details).getByText(/العمر: 7 سنوات/)).toBeInTheDocument();
-    expect(within(details).getByText('الجنس: ولد')).toBeInTheDocument();
+    expect(within(details).getByText('ولد')).toBeInTheDocument();
+    // Who follows the child (client revision 2026-12-11), from GET Parent/{id}.
+    expect(within(details).getByText(/^الأخصائي: /)).toBeInTheDocument();
+    expect(within(details).getByText(/^المعلم: /)).toBeInTheDocument();
     expect(screen.queryByText(/تاريخ الميلاد/)).not.toBeInTheDocument();
   });
 
@@ -57,9 +61,13 @@ describe('ChildProfilePage — resolving the child', () => {
   it('opens the teacher plan-focused page for an assigned child, and not-found outside it', async () => {
     const { unmount } = renderProfile('Teacher', YOUSEF);
     expect(await heading('يوسف')).toBeInTheDocument();
-    // Client revision 2026-10: the teacher's child page holds the plan and the notes, no tabs.
-    expect(await screen.findByRole('region', { name: 'ملاحظات المعلم' })).toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    // Client revision 2026-12-11: the teacher's child file is three tabs (plan / notes / answers).
+    const tabs = within(screen.getByRole('tablist', { name: 'ملف الطفل' })).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'الخطة التدريبية',
+      'ملاحظات المعلم',
+      'إجابات الطفل',
+    ]);
     unmount();
 
     renderProfile('Teacher', REEM);
@@ -74,17 +82,18 @@ describe('ChildProfilePage — resolving the child', () => {
 });
 
 describe('ChildProfilePage — parent dashboard (client revision 2026-10)', () => {
-  it('shows the real plan progress in the header and the plan figures as stat cards', async () => {
+  it('shows the real plan progress in the header and the server counts as stat cards', async () => {
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
 
     const progress = await screen.findByRole('progressbar', { name: 'نسبة إنجاز الخطة التدريبية' });
     expect(progress).toHaveAttribute('aria-valuenow', '50');
     expect(progress).toHaveAttribute('aria-valuetext', '1 من 2 أنشطة منجزة');
-    const stats = screen.getByRole('list', { name: 'ملخص الخطة التدريبية' });
-    expect(statValue(stats, 'إجمالي الأنشطة')).toBe('2');
-    expect(statValue(stats, 'المكتملة')).toBe('1');
-    expect(statValue(stats, 'المتبقية')).toBe('1');
+    // Client revision 2026-12-10: games / tests / reports counts from GET Parent/{childId}.
+    const stats = screen.getByRole('list', { name: 'ملخص الطفل' });
+    expect(within(stats).getByText('الألعاب')).toBeInTheDocument();
+    expect(within(stats).getByText('الاختبارات')).toBeInTheDocument();
+    expect(within(stats).getByText('التقارير')).toBeInTheDocument();
     // The parent's plan rows carry no answer counts or scores, so none are shown (never a 0).
     expect(within(stats).queryByText('الإجابات الصحيحة')).not.toBeInTheDocument();
     expect(within(stats).queryByText('متوسط النتيجة')).not.toBeInTheDocument();
@@ -103,7 +112,7 @@ describe('ChildProfilePage — parent dashboard (client revision 2026-10)', () =
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
 
-    const plan = screen.getByRole('region', { name: 'الخطة التدريبية' });
+    const plan = await openSection('الخطة التدريبية');
     const link = await within(plan).findByRole('link', { name: 'ابدأ: اختبار الأعداد' });
     expect(link).toHaveAttribute(
       'href',
@@ -135,7 +144,7 @@ describe('ChildProfilePage — parent dashboard (client revision 2026-10)', () =
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
 
-    const plan = screen.getByRole('region', { name: 'الخطة التدريبية' });
+    const plan = await openSection('الخطة التدريبية');
     // Client revision 2026-11: games appear as a picture library, apart from the tests.
     const library = await within(plan).findByRole('list', { name: 'مكتبة الألعاب' });
     expect(within(library).getByRole('heading', { name: 'لعبة الذاكرة' })).toBeInTheDocument();
@@ -145,7 +154,7 @@ describe('ChildProfilePage — parent dashboard (client revision 2026-10)', () =
     );
   });
 
-  it('keeps completed games replayable and closes completed tests', async () => {
+  it('closes completed games and tests — nothing is played twice (2026-12-11)', async () => {
     server.use(
       http.get(apiUrl('TrainingPlan/children/:childId/activities'), ({ request }) => {
         const type = new URL(request.url).searchParams.get('type');
@@ -172,9 +181,8 @@ describe('ChildProfilePage — parent dashboard (client revision 2026-10)', () =
     expect(within(library).getByText('مكتملة')).toBeInTheDocument();
     // A known slug adds the game's skill.
     expect(within(library).getByText('التسلسل والترتيب')).toBeInTheDocument();
-    expect(
-      within(library).getByRole('link', { name: 'العب مرة أخرى: قطار الترتيب' }),
-    ).toBeInTheDocument();
+    expect(within(library).getByText('أنهى الطفل هذه اللعبة · 80%')).toBeInTheDocument();
+    expect(within(library).queryByRole('link', { name: /قطار الترتيب/ })).not.toBeInTheDocument();
     const tests = screen.getByRole('list', { name: 'أنشطة الخطة التدريبية' });
     expect(within(tests).getByText('مكتمل')).toBeInTheDocument();
     // A completed test has no retry (client revision 2026-11).
@@ -185,24 +193,23 @@ describe('ChildProfilePage — parent dashboard (client revision 2026-10)', () =
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
 
-    const assessment = screen.getByRole('region', { name: 'التقييم المبدئي' });
+    const assessment = await openSection('التقييم المبدئي');
     expect(
       await within(assessment).findByRole('link', { name: 'بدء التقييم المبدئي لـ يوسف' }),
     ).toHaveAttribute('href', getAreaPaths('Parent').assessment(YOUSEF));
   });
 
-  it("shows the specialist's report read-only, and no delete action or tabs (client revision 2026-11)", async () => {
+  it("shows the specialist's report read-only, and no delete action (client revision 2026-11)", async () => {
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
 
-    const report = await screen.findByRole('region', { name: 'تقرير الأخصائي' });
+    const report = await openSection('تقرير الأخصائي');
     expect(await within(report).findByText('تقرير متابعة')).toBeInTheDocument();
     expect(within(report).getByRole('link', { name: 'عرض التقرير' })).toBeInTheDocument();
     expect(within(report).queryByRole('link', { name: /تعديل|إضافة/ })).not.toBeInTheDocument();
     // The report names the child's specialist in the header.
     const facts = screen.getByRole('list', { name: 'بيانات الطفل' });
     expect(within(facts).getByText('الأخصائي: أ. ليلى حسن')).toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /حذف/ })).not.toBeInTheDocument();
   });
 
@@ -213,8 +220,9 @@ describe('ChildProfilePage — parent dashboard (client revision 2026-10)', () =
       ),
     );
     renderProfile('Parent', YOUSEF);
+    await heading('يوسف');
 
-    const report = await screen.findByRole('region', { name: 'تقرير الأخصائي' });
+    const report = await openSection('تقرير الأخصائي');
     expect(
       await within(report).findByText('لم يكتب الأخصائي تقريراً لهذا الطفل بعد.'),
     ).toBeInTheDocument();
@@ -262,7 +270,7 @@ describe('ChildProfilePage — the plan waits for the initial assessment (client
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
 
-    const plan = screen.getByRole('region', { name: 'الخطة التدريبية' });
+    const plan = await openSection('الخطة التدريبية');
     expect(await within(plan).findByText(PLAN_AFTER_ASSESSMENT)).toBeInTheDocument();
     expect(within(plan).queryByRole('list', { name: 'أنشطة الخطة التدريبية' })).toBeNull();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
@@ -274,12 +282,13 @@ describe('ChildProfilePage — the plan waits for the initial assessment (client
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
 
-    const plan = screen.getByRole('region', { name: 'الخطة التدريبية' });
+    const plan = await openSection('الخطة التدريبية');
     expect(
       await within(plan).findByRole('list', { name: 'أنشطة الخطة التدريبية' }),
     ).toBeInTheDocument();
+    const assessment = await openSection('التقييم المبدئي');
     expect(
-      screen.getByText('أكمل الطفل التقييم المبدئي، ويراجع الأخصائي نتيجته.'),
+      within(assessment).getByText('أكمل الطفل التقييم المبدئي، ويراجع الأخصائي نتيجته.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /بدء التقييم/ })).not.toBeInTheDocument();
   });
@@ -296,7 +305,7 @@ describe('ChildProfilePage — the plan waits for the initial assessment (client
     );
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
-    const plan = screen.getByRole('region', { name: 'الخطة التدريبية' });
+    const plan = await openSection('الخطة التدريبية');
 
     expect(within(plan).getByText('جارٍ التحقق من التقييم الأولي…')).toBeInTheDocument();
     expect(within(plan).queryByRole('list', { name: 'أنشطة الخطة التدريبية' })).toBeNull();
@@ -316,7 +325,7 @@ describe('ChildProfilePage — the plan waits for the initial assessment (client
     );
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
-    const plan = screen.getByRole('region', { name: 'الخطة التدريبية' });
+    const plan = await openSection('الخطة التدريبية');
 
     expect(
       await within(plan).findByText('تعذّر التحقق من حالة التقييم الأولي'),
@@ -332,7 +341,7 @@ describe('ChildProfilePage — the plan waits for the initial assessment (client
     renderProfile('Parent', YOUSEF);
     await heading('يوسف');
 
-    const plan = screen.getByRole('region', { name: 'الخطة التدريبية' });
+    const plan = await openSection('الخطة التدريبية');
     expect(
       await within(plan).findByRole('list', { name: 'أنشطة الخطة التدريبية' }),
     ).toBeInTheDocument();

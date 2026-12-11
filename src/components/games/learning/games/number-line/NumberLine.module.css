@@ -1,0 +1,90 @@
+.road {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+}
+
+.track {
+  position: relative;
+  inline-size: 100%;
+  block-size: 9rem;
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, transparent 0 55%, #94a3b8 55% 75%, #cbd5e1 75%);
+  cursor: pointer;
+  user-select: none;
+}
+
+.track:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.line {
+  position: absolute;
+  inset-inline: 4%;
+  inset-block-start: 64%;
+  block-size: 4px;
+  background: repeating-linear-gradient(90deg, #fff 0 18px, transparent 18px 30px);
+}
+
+.tick {
+  position: absolute;
+  inset-block-start: 55%;
+  inline-size: 2px;
+  block-size: 20%;
+  margin-left: -1px;
+  background: #e2e8f0;
+}
+
+.tick[data-major='true'] {
+  inline-size: 3px;
+  background: #fff;
+}
+
+.label {
+  position: absolute;
+  inset-block-start: 110%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-extrabold);
+  font-size: clamp(0.75rem, 2.4vw, 1rem);
+}
+
+.startFlag {
+  position: absolute;
+  inset-block-start: 32%;
+  inline-size: 4px;
+  block-size: 24%;
+  margin-left: -2px;
+  background: #16a34a;
+}
+
+.startFlag::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  left: 4px;
+  border-block: 8px solid transparent;
+  border-left: 14px solid #16a34a;
+}
+
+.car {
+  position: absolute;
+  inset-block-start: 22%;
+  transform: translateX(-50%);
+  transition: left var(--duration-base) var(--ease-standard);
+  pointer-events: none;
+}
+
+.readout {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car {
+    transition: none;
+  }
+}

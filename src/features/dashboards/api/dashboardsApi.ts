@@ -70,3 +70,88 @@ export function useUsersByRole() {
     select: toUsersByRole,
   });
 }
+
+/**
+ * Admin per-role counts: the totals `GET Admin/users` sends (`totalParents`, `totalSpecialists`,
+ * `totalTeachers`; verified live 2026-10-06). The Admin dashboard response has no per-role counts.
+ * A missing total is left out (never counted from the list); null when no total was sent.
+ */
+export function toAdminRoleCounts(data: unknown): RoleCount[] | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const totals = data as Record<string, unknown>;
+  const fields: readonly (readonly [UserRole, string])[] = [
+    ['Parent', 'totalParents'],
+    ['Teacher', 'totalTeachers'],
+    ['Specialist', 'totalSpecialists'],
+  ];
+  const counts: RoleCount[] = [];
+  for (const [role, field] of fields) {
+    const count = totals[field];
+    if (typeof count === 'number' && Number.isFinite(count)) counts.push({ role, count });
+  }
+  return counts.length > 0 ? counts : null;
+}
+
+async function fetchAdminUsersRaw(): Promise<unknown> {
+  const { data } = await httpClient.get<unknown>('Admin/users');
+  return data;
+}
+
+/** Admin role counts (parents, teachers, specialists) from the unfiltered `GET Admin/users`. */
+export function useAdminRoleCounts() {
+  return useQuery({
+    queryKey: queryKeys.dashboards.adminUserTotals(),
+    queryFn: fetchAdminUsersRaw,
+    select: toAdminRoleCounts,
+  });
+}
+
+export interface RecentUser {
+  id: string;
+  name: string;
+  email: string | null;
+  role: UserRole | null;
+  /** Role exactly as the backend sent it (shown when it is not a known role). */
+  roleValue: string;
+  createdAt: string;
+}
+
+export const RECENT_USERS_LIMIT = 5;
+
+/**
+ * The newest accounts from `GET Admin/users` by `createdAt` (added to the backend 2026-12-10).
+ * Null while the server sends no `createdAt` (backend not yet published): no order is guessed.
+ */
+export function toRecentUsers(data: unknown): RecentUser[] | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const list = (data as { users?: unknown }).users;
+  if (!Array.isArray(list)) return null;
+  const users: RecentUser[] = [];
+  for (const item of list as unknown[]) {
+    if (typeof item !== 'object' || item === null) continue;
+    const { id, fullName, email, role, createdAt } = item as Record<string, unknown>;
+    if (typeof id !== 'string' || typeof createdAt !== 'string') continue;
+    if (Number.isNaN(Date.parse(createdAt))) continue;
+    users.push({
+      id,
+      name: typeof fullName === 'string' ? fullName : '',
+      email: typeof email === 'string' && email ? email : null,
+      role: normalizeRole(role),
+      roleValue: typeof role === 'string' ? role : '',
+      createdAt,
+    });
+  }
+  if (users.length === 0 && list.length > 0) return null;
+  return users
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, RECENT_USERS_LIMIT);
+}
+
+/** The latest registered accounts (same cached `Admin/users` response as the role counts). */
+export function useRecentUsers() {
+  return useQuery({
+    queryKey: queryKeys.dashboards.adminUserTotals(),
+    queryFn: fetchAdminUsersRaw,
+    select: toRecentUsers,
+  });
+}

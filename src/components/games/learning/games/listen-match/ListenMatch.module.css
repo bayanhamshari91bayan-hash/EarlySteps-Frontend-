@@ -1,0 +1,58 @@
+.studio {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.speakerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.listen {
+  min-block-size: 4.5rem;
+  font-size: var(--font-size-2xl);
+}
+
+.speaker {
+  inline-size: 11rem;
+  min-block-size: 9rem;
+  cursor: pointer;
+  font-weight: var(--font-weight-bold);
+}
+
+.speakerArt {
+  inline-size: 4rem;
+  block-size: 4rem;
+}
+
+.fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  font-weight: var(--font-weight-bold);
+}
+
+.fallbackText {
+  font-size: var(--font-size-3xl);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.option {
+  inline-size: clamp(5.5rem, 22vw, 7.5rem);
+  min-block-size: clamp(5.5rem, 22vw, 7.5rem);
+}
+
+.word {
+  font-size: var(--font-size-2xl);
+}

@@ -1,7 +1,8 @@
-import { ChevronLeft, FolderTree, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { readyTestsFor } from '@/components/games';
 import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -9,28 +10,42 @@ import { ConfirmDialog } from '@/components/ui/Modal';
 import { ADMIN_PATHS } from '@/constants/routes';
 
 import {
+  useActivities,
   useCategories,
   useCategoryActivityCounts,
   useDeleteCategory,
   type CategoryActivityCount,
 } from '../api/contentQueries';
+import { domainForCategory, gamesInCategory } from '../components/categoryDomain';
+import { categoryLook } from '../components/categoryLook';
 import { CategoryFormDialog } from '../components/CategoryFormDialog';
+import { CategoryMenu } from '../components/CategoryMenu';
 import styles from '../components/content.module.css';
 import { ContentPage } from '../components/ContentPage';
 import { QueryStatus } from '../components/QueryStatus';
 import type { Category } from '../types';
 
+import page from './CategoriesPage.module.css';
+
 type Editing = { mode: 'create' } | { mode: 'edit'; category: Category } | null;
 
 const NO_COUNT: CategoryActivityCount = { tests: 0, games: 0 };
 
+/** Saved tests plus the ready tests written in the code (client revision 2026-12-09). */
+function withReadyTests(count: CategoryActivityCount, ready: number): CategoryActivityCount {
+  return { ...count, tests: count.tests + ready };
+}
+
 /**
  * Admin categories: list, create, rename, delete (confirmed). Client revision 2026-10: the whole
  * category card is a link to its activities, and the counts come from the real activity lists.
+ * 2026-12-09: clicking anywhere on the card opens that category's page (its tests and games
+ * only); «تعديل» / «حذف» sit in the «⋮» menu.
  */
 export function CategoriesPage() {
   const categoriesQuery = useCategories();
   const activityCounts = useCategoryActivityCounts();
+  const savedGames = useActivities('game');
   const deleteMutation = useDeleteCategory();
   const [editing, setEditing] = useState<Editing>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
@@ -66,53 +81,61 @@ export function CategoriesPage() {
         onRetry={() => void categoriesQuery.refetch()}
       />
       {categories.length > 0 ? (
-        <ul className={styles.list} aria-label="التصنيفات">
-          {categories.map((category) => (
-            <li key={category.id} className={styles.categoryCard}>
-              <Link
-                to={ADMIN_PATHS.categoryActivities(category.id)}
-                className={styles.categoryLink}
-                aria-label={`أنشطة التصنيف ${category.name || 'تصنيف بلا اسم'}`}
-              >
-                <span className={styles.rowIcon} aria-hidden="true">
-                  <FolderTree />
-                </span>
-                <span className={styles.rowMain}>
-                  <h2 className={styles.rowTitle}>{category.name || 'تصنيف بلا اسم'}</h2>
-                  <CategoryCounts
-                    count={activityCounts.counts.get(category.id) ?? NO_COUNT}
-                    isPending={activityCounts.isPending}
-                    hasError={activityCounts.error !== null}
-                  />
-                </span>
-                <ChevronLeft className={styles.categoryChevron} aria-hidden="true" />
-              </Link>
-              <div className={styles.actions}>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  iconStart={<Pencil aria-hidden="true" />}
-                  aria-label={`تعديل التصنيف ${category.name}`}
-                  onClick={() => {
-                    setEditing({ mode: 'edit', category });
-                  }}
-                >
-                  تعديل
-                </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  iconStart={<Trash2 aria-hidden="true" />}
-                  aria-label={`حذف التصنيف ${category.name}`}
-                  onClick={() => {
-                    setDeleting(category);
-                  }}
-                >
-                  حذف
-                </Button>
-              </div>
-            </li>
-          ))}
+        <ul className={page.grid} aria-label="التصنيفات">
+          {categories.map((category) => {
+            const name = category.name || 'تصنيف بلا اسم';
+            const domain = domainForCategory(category.name);
+            const look = categoryLook(category.name);
+            const Icon = look.icon;
+            return (
+              <li key={category.id} className={page.card} data-tone={look.tone}>
+                <div className={page.head}>
+                  <span className={page.icon} aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <span className={page.titles}>
+                    <h2 className={page.title}>{name}</h2>
+                    <p className={page.subtitle}>{look.subtitle}</p>
+                  </span>
+                  <div className={page.tools}>
+                    <CategoryMenu
+                      name={category.name}
+                      onEdit={() => {
+                        setEditing({ mode: 'edit', category });
+                      }}
+                      onDelete={() => {
+                        setDeleting(category);
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className={page.body}>
+                  <Link
+                    to={ADMIN_PATHS.categoryActivities(category.id)}
+                    className={page.link}
+                    aria-label={`أنشطة التصنيف ${name}`}
+                  >
+                    <span className={page.counts}>
+                      <CategoryCounts
+                        count={withReadyTests(
+                          activityCounts.counts.get(category.id) ?? NO_COUNT,
+                          readyTestsFor(domain).length,
+                        )}
+                        isPending={activityCounts.isPending}
+                        hasError={activityCounts.error !== null}
+                        games={gamesInCategory(
+                          domain,
+                          (savedGames.data ?? [])
+                            .filter((game) => game.categoryId === category.id)
+                            .map((game) => game.slug),
+                        )}
+                      />
+                    </span>
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
 
@@ -147,23 +170,28 @@ export function CategoriesPage() {
   );
 }
 
-/** «اختبارات: n · ألعاب: m» from the real activity lists (nothing shown while loading / failed). */
+/**
+ * «اختبارات: n · ألعاب: m» (nothing shown while loading / failed). Tests come from the real
+ * activity lists; games also include the ready games of a category named like a game group.
+ */
 function CategoryCounts({
   count,
   isPending,
   hasError,
+  games,
 }: {
   count: CategoryActivityCount;
   isPending: boolean;
   hasError: boolean;
+  games: number;
 }) {
   if (isPending || hasError) return null;
-  const total = count.tests + count.games;
+  const total = count.tests + games;
   return (
     <span className={styles.meta}>
       <Badge tone={total > 0 ? 'primary' : 'neutral'}>{`الأنشطة: ${total.toString()}`}</Badge>
       <Badge>{`اختبارات: ${count.tests.toString()}`}</Badge>
-      <Badge>{`ألعاب: ${count.games.toString()}`}</Badge>
+      <Badge tone={games > 0 ? 'accent' : 'neutral'}>{`ألعاب: ${games.toString()}`}</Badge>
     </span>
   );
 }

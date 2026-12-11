@@ -1,0 +1,123 @@
+.station {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 44rem) {
+  .station {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+.pad {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.2);
+}
+
+.problem {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: clamp(2rem, 8vw, 3rem);
+  font-weight: var(--font-weight-black);
+}
+
+.answer {
+  display: inline-block;
+  min-inline-size: 3ch;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: #fef3c7;
+  color: #1e1b4b;
+  text-align: center;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  inline-size: min(100%, 18rem);
+}
+
+.key {
+  min-block-size: 3.75rem;
+  font-size: var(--font-size-2xl);
+}
+
+.ok {
+  border-color: #15803d;
+  background: #dcfce7;
+}
+
+.launchButton {
+  min-block-size: 5rem;
+  font-size: var(--font-size-2xl);
+}
+
+.bay {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.rocket {
+  inline-size: 8rem;
+  block-size: 14rem;
+  transition: transform 1.5s cubic-bezier(0.5, 0, 0.75, 0);
+}
+
+.launch {
+  transform: translateY(-120vh);
+}
+
+.flame {
+  animation: flicker 300ms ease-in-out infinite alternate;
+  transform-origin: 60px 176px;
+}
+
+.checklist {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: var(--font-weight-bold);
+}
+
+.checklist li {
+  display: flex;
+  gap: var(--space-2);
+  opacity: 0.7;
+}
+
+.checklist li[data-done='true'] {
+  opacity: 1;
+  color: #86efac;
+}
+
+@keyframes flicker {
+  to {
+    transform: scaleY(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rocket {
+    transition: none;
+  }
+
+  .launch {
+    transform: none;
+    opacity: 0.4;
+  }
+
+  .flame {
+    animation: none;
+  }
+}

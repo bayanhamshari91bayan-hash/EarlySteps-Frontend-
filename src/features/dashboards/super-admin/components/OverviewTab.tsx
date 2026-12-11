@@ -6,9 +6,7 @@ import { SectionHeader } from '@/components/shared/SectionHeader';
 import { Button } from '@/components/ui/Button';
 import { useDashboardStats, useUsersByRole } from '@/features/dashboards/api/dashboardsApi';
 import { DashboardStatsSection } from '@/features/dashboards/components/DashboardStatsGrid';
-import { cx } from '@/utils/classNames';
-
-import { ROLE_DISPLAY, ROLE_ORDER } from '../roleDisplay';
+import { RoleTiles } from '@/features/dashboards/components/RoleTiles';
 
 import styles from './superAdmin.module.css';
 
@@ -34,23 +32,7 @@ function UsersByRoleSection() {
     // The server did not send per-role counts: say so rather than counting ourselves.
     content = <p className={styles.muted}>لم يُرسل الخادم أعداد المستخدمين حسب الدور.</p>;
   } else {
-    const counts = query.data;
-    content = (
-      <ul className={styles.roleTiles}>
-        {ROLE_ORDER.flatMap((role) => {
-          const entry = counts.find((item) => item.role === role);
-          if (!entry) return [];
-          const display = ROLE_DISPLAY[role];
-          return [
-            <li key={role} className={cx(styles.roleTile, styles[role])}>
-              <display.icon aria-hidden="true" />
-              <p className={styles.roleCount}>{entry.count}</p>
-              <p className={styles.roleLabel}>{display.label}</p>
-            </li>,
-          ];
-        })}
-      </ul>
-    );
+    content = <RoleTiles counts={query.data} />;
   }
   return (
     <section className={styles.tab} aria-labelledby="users-by-role-title">

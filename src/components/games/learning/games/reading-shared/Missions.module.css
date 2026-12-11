@@ -1,0 +1,96 @@
+.passage {
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  border-inline-start: 6px solid var(--color-primary);
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+}
+
+.body {
+  margin: 0;
+  font-size: clamp(1.25rem, 3.6vw, 1.5rem);
+  line-height: 2.1;
+}
+
+.sentence {
+  display: inline;
+  margin: 0;
+  padding: 0.1em 0.2em;
+  border: 0;
+  border-radius: 0.4em;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.sentence:hover {
+  background: var(--color-primary-soft);
+}
+
+.sentence:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+}
+
+.sentencePicked {
+  background: var(--color-accent-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+.mission {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+}
+
+.prompt {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+  text-align: center;
+}
+
+.things {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thing {
+  position: relative;
+  inline-size: clamp(6rem, 24vw, 7.5rem);
+}
+
+.tick {
+  position: absolute;
+  inset-block-start: 0.35rem;
+  inset-inline-end: 0.5rem;
+  color: var(--color-primary-strong);
+  font-size: var(--font-size-xl);
+}
+
+.place {
+  inline-size: clamp(7rem, 26vw, 9rem);
+  min-block-size: 9rem;
+  cursor: pointer;
+}
+
+.placeRow {
+  min-block-size: 6rem;
+}

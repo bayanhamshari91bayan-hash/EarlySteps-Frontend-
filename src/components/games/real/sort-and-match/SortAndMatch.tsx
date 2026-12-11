@@ -109,6 +109,7 @@ export function SortAndMatch({ level, onComplete, random }: EngineProps<SortLeve
 
   return (
     <div className={styles.game}>
+      <progress aria-label="الصور المصنّفة" value={placedCount} max={level.items.length} />
       <p className={styles.status} role="status">
         {message}
       </p>

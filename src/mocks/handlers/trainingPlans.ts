@@ -4,8 +4,10 @@ import { MOCK_USERS, mockId, type MockUser } from '../db';
 import { findMockChild, type MockChildRow } from '../fixtures/children';
 import {
   MOCK_CATALOG_ACTIVITIES,
+  mockTemplateActivities,
   mockPlanActivities,
   type MockPlanActivityRow,
+  type MockCatalogActivity,
 } from '../fixtures/planActivities';
 import {
   apiUrl,
@@ -53,16 +55,56 @@ function childListItem(row: MockPlanActivityRow) {
     iconUrl: row.iconUrl,
     type: row.type,
     isCompleted: row.isCompleted,
+    // Backend 2026-12-11: description, slug and category on the child list too.
+    description: row.description,
+    slug: row.slug ?? null,
+    categoryName: catalogItem(row.activityId)?.categoryName ?? null,
   };
+}
+
+function catalogItem(activityId: string): MockCatalogActivity | undefined {
+  return [...MOCK_CATALOG_ACTIVITIES, ...mockTemplateActivities].find(
+    (item) => item.id === activityId,
+  );
 }
 
 /** Specialist plan activity (VERIFIED LIVE shape). */
 function specialistItem(row: MockPlanActivityRow) {
-  const { id, childId: _childId, slug: _slug, ...rest } = row;
-  return { trainingPlanActivityId: id, ...rest };
+  const { id, childId: _childId, slug, ...rest } = row;
+  return { trainingPlanActivityId: id, ...rest, slug: slug ?? null };
 }
 
 /** Training plans — response shapes mirror the live backend (verified 2026-10-06). */
+/**
+ * Backend 2026-12-11: `{ gameSlug, gameTitle, gameDescription, categoryName }` uses the game
+ * activity with that slug, or creates it.
+ */
+function templateActivity(body: {
+  gameSlug?: string;
+  gameTitle?: string;
+  gameDescription?: string;
+  categoryName?: string;
+}): MockCatalogActivity | undefined {
+  const slug = body.gameSlug?.trim();
+  if (!slug || !body.gameTitle?.trim() || !body.categoryName?.trim()) return undefined;
+  const existing = [...MOCK_CATALOG_ACTIVITIES, ...mockTemplateActivities].find(
+    (item) => item.slug === slug,
+  );
+  if (existing) return existing.type === 'ألعاب' ? existing : undefined;
+  const created: MockCatalogActivity = {
+    id: mockId(),
+    title: body.gameTitle.trim(),
+    description: body.gameDescription?.trim() ?? '',
+    type: 'ألعاب',
+    categoryId: `cat-${slug}`,
+    categoryName: body.categoryName.trim(),
+    questionCount: 0,
+    slug,
+  };
+  mockTemplateActivities.push(created);
+  return created;
+}
+
 export const trainingPlansHandlers: HttpHandler[] = [
   http.get(apiUrl('TrainingPlan/children/:childId/activities/summary'), ({ request, params }) => {
     const user = currentUser(request);
@@ -108,19 +150,20 @@ export const trainingPlansHandlers: HttpHandler[] = [
       const type = new URL(request.url).searchParams.get('type');
       const assigned = new Set(rowsFor(child.id, null).map((row) => row.activityId));
       return HttpResponse.json(
-        MOCK_CATALOG_ACTIVITIES.filter(
-          (item) => !type || (type === 'test') === (item.type === TEST_TYPE),
-        ).map((item) => ({
-          id: item.id,
-          title: item.title,
-          description: item.description,
-          iconUrl: null,
-          type: item.type,
-          categoryId: item.categoryId,
-          categoryName: item.categoryName,
-          isAssigned: assigned.has(item.id),
-          questionCount: item.questionCount,
-        })),
+        [...MOCK_CATALOG_ACTIVITIES, ...mockTemplateActivities]
+          .filter((item) => !type || (type === 'test') === (item.type === TEST_TYPE))
+          .map((item) => ({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            iconUrl: null,
+            type: item.type,
+            categoryId: item.categoryId,
+            categoryName: item.categoryName,
+            isAssigned: assigned.has(item.id),
+            questionCount: item.questionCount,
+            slug: item.slug ?? '',
+          })),
       );
     },
   ),
@@ -152,14 +195,22 @@ export const trainingPlansHandlers: HttpHandler[] = [
     async ({ request, params }) => {
       const child = specialistChild(request, params.childId);
       if (child instanceof Response) return child;
-      const body = (await request.json()) as { activityId?: string };
-      const activity = MOCK_CATALOG_ACTIVITIES.find((item) => item.id === body.activityId);
-      if (!activity) return notFound('النشاط غير موجود.');
+      const body = (await request.json()) as {
+        activityId?: string;
+        gameSlug?: string;
+        gameTitle?: string;
+        gameDescription?: string;
+        categoryName?: string;
+      };
       // Live (2026-10-14): the first activity creates the plan, but only once a teacher is
       // assigned; a duplicate is a 400 with a generic message.
       if (rowsFor(child.id, null).length === 0 && !child.teacherId) {
         return badRequest('يجب تعيين معلم للطفل قبل إنشاء الخطة التدريبية.');
       }
+      const activity = body.activityId
+        ? MOCK_CATALOG_ACTIVITIES.find((item) => item.id === body.activityId)
+        : templateActivity(body);
+      if (!activity) return notFound('النشاط غير موجود.');
       if (rowsFor(child.id, null).some((row) => row.activityId === activity.id)) {
         return badRequest(
           'تعذر إضافة النشاط. تأكد أن الطفل تابع لك، وأن النشاط موجود وغير محذوف، وأنه غير مضاف مسبقًا.',
@@ -173,6 +224,7 @@ export const trainingPlansHandlers: HttpHandler[] = [
         description: activity.description,
         iconUrl: null,
         type: activity.type,
+        ...(activity.slug ? { slug: activity.slug } : {}),
         order: rowsFor(child.id, null).length + 1,
         assignedAt: new Date().toISOString(),
         score: null,

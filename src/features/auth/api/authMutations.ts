@@ -1,6 +1,7 @@
+import { useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useSessionStore } from '@/services/session';
+import { useSessionStore, type Session } from '@/services/session';
 
 import {
   changePassword,
@@ -11,17 +12,26 @@ import {
   type LoginInput,
 } from './authApi';
 
-/** Signs in and stores the session. Any cached data from a previous account is dropped first. */
+/**
+ * Checks the credentials and loads the user. The session is not stored yet: the login page
+ * shows its success dialog first and then calls `useCompleteLogin` (a stored session would
+ * make the signed-in redirect skip the dialog).
+ */
 export function useLoginMutation() {
+  return useMutation({ mutationFn: (input: LoginInput) => login(input) });
+}
+
+/** Stores the session. Any cached data from a previous account is dropped first. */
+export function useCompleteLogin() {
   const queryClient = useQueryClient();
   const signIn = useSessionStore((state) => state.signIn);
-  return useMutation({
-    mutationFn: (input: LoginInput) => login(input),
-    onSuccess: (session, input) => {
+  return useCallback(
+    (session: Session, remember: boolean) => {
       queryClient.clear();
-      signIn(session, input.rememberMe);
+      signIn(session, remember);
     },
-  });
+    [queryClient, signIn],
+  );
 }
 
 export function useRegisterMutation() {

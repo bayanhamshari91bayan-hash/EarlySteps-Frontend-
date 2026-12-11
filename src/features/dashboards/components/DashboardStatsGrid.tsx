@@ -23,7 +23,12 @@ export function DashboardStatsGrid({ stats, label = 'ملخص' }: DashboardStats
       <ul className={styles.grid}>
         {stats.map((stat) => (
           <li key={stat.key}>
-            <StatCard label={stat.label} value={stat.value} icon={stat.icon} tone={stat.tone} />
+            <StatCard
+              label={stat.label}
+              value={stat.unit ? `${String(stat.value)}${stat.unit}` : stat.value}
+              icon={stat.icon}
+              tone={stat.tone}
+            />
           </li>
         ))}
       </ul>

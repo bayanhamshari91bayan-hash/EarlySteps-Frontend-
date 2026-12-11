@@ -23,7 +23,13 @@ export function childFacts(child: ChildSummary, options: ChildFactOptions = {}):
   const facts: ChildHeroFact[] = [];
   const age = childAgeYears(child);
   if (age !== null) facts.push({ icon: Cake, label: `العمر: ${formatAge(age)}` });
-  if (child.gender) facts.push({ icon: Smile, label: `الجنس: ${child.gender}` });
+  if (child.gender) {
+    facts.push({
+      icon: Smile,
+      label: child.gender,
+      gender: child.gender === 'بنت' ? 'girl' : 'boy',
+    });
+  }
   if (options.withParent && child.parentName) {
     facts.push({ icon: UserRound, label: `ولي الأمر: ${child.parentName}` });
   }

@@ -28,7 +28,7 @@ export function TeacherDashboardPage({ userName }: TeacherDashboardPageProps) {
       <DashboardGreetingBanner
         name={userName}
         subtitle="المعلم · متابعة الطلاب"
-        tone="violet"
+        tone="sky"
         greetingEmoji="👋"
         showAvatar
       />

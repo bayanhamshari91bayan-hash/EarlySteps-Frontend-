@@ -18,7 +18,7 @@ export interface PlayerBannerProps {
 /** Category gradient banner shown above a game/test card (Replit player banner). */
 export function PlayerBanner({ category, emoji, title, description, badge }: PlayerBannerProps) {
   return (
-    <section className={cx(styles.banner, getCategoryGradientClass(category))}>
+    <section data-game-banner="" className={cx(styles.banner, getCategoryGradientClass(category))}>
       <span className={styles.emoji} aria-hidden="true">
         {emoji}
       </span>

@@ -10,6 +10,7 @@ import { httpClient } from '@/services/http/httpClient';
 /** Paths relative to `VITE_API_BASE_URL` (Swagger: `/api/specialist/*`, `/api/Reports/*`). */
 export const REPORT_PATHS = {
   specialistList: 'specialist/Reports',
+  adminList: 'Reports/all',
   create: 'specialist/CreateReport',
   byId: (reportId: string) => `specialist/${encodeURIComponent(reportId)}`,
   download: (reportId: string) => `Reports/${encodeURIComponent(reportId)}/download`,
@@ -20,6 +21,12 @@ export { fetchChildReport };
 /** `GET specialist/Reports` — the specialist's reports (VERIFIED LIVE). */
 export async function fetchSpecialistReports(): Promise<ChildReport[]> {
   const { data } = await httpClient.get<unknown>(REPORT_PATHS.specialistList);
+  return reportListSchema.parse(data).map(mapReport);
+}
+
+/** `GET Reports/all` — every specialist's reports, for the Admin (backend 2026-12-10). */
+export async function fetchAllReports(): Promise<ChildReport[]> {
+  const { data } = await httpClient.get<unknown>(REPORT_PATHS.adminList);
   return reportListSchema.parse(data).map(mapReport);
 }
 

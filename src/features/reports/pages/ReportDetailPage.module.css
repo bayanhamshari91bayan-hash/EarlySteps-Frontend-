@@ -53,7 +53,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  border-block-start: 0.375rem solid var(--color-violet);
+  border-block-start: 0.375rem solid var(--tone, var(--color-violet));
 }
 
 .facts {
@@ -69,13 +69,13 @@
   gap: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
+  background: color-mix(in srgb, var(--tone-soft, var(--color-violet-soft)) 45%, white);
 }
 
 .factIcon {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--color-violet-strong);
+  color: var(--tone, var(--color-violet-strong));
 }
 
 .factIcon svg {
@@ -132,8 +132,14 @@
   color: var(--color-success-strong);
 }
 
-.warningIcon {
-  color: var(--color-warning-strong);
+/* «جوانب تحتاج إلى دعم»: amber rows, same as the table and child file (client revision 2026-12-10). */
+.area {
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgb(217 119 6 / 0.25);
+  border-inline-start: 4px solid #d97706;
+  border-radius: var(--radius-sm);
+  background: #fffbeb;
 }
 
 .recommendations {
@@ -151,8 +157,10 @@
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-violet-soft);
+  border: 1px solid color-mix(in srgb, var(--tone, var(--color-violet)) 25%, transparent);
+  border-inline-start: 4px solid var(--tone, var(--color-violet));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tone-soft, var(--color-violet-soft)) 55%, white);
   line-height: var(--line-height-snug);
   counter-increment: recommendation;
 }
@@ -166,7 +174,7 @@
   inline-size: 1.75rem;
   block-size: 1.75rem;
   border-radius: var(--radius-pill);
-  background: var(--color-violet-strong);
+  background: var(--tone, var(--color-violet-strong));
   color: var(--color-text-on-dark);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-black);
@@ -181,4 +189,34 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* Header and footer buttons follow the area colour (client revision 2026-12-10). */
+.toneOutline {
+  border-color: var(--tone, var(--color-primary));
+  color: var(--tone, var(--color-primary-strong));
+}
+
+.toneOutline:hover {
+  background: var(--tone-soft, var(--color-primary-soft));
+}
+
+.softDanger {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+}
+
+.softDanger:hover:not(:disabled) {
+  background: #fecaca;
+  color: var(--color-danger-strong);
+}
+
+.toneSolid {
+  background: var(--tone, var(--color-primary-strong));
+  color: var(--color-text-on-dark);
+}
+
+.toneSolid:hover {
+  background: color-mix(in srgb, var(--tone, var(--color-primary-strong)) 85%, black);
 }

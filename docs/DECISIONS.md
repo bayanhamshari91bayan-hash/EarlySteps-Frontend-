@@ -731,3 +731,30 @@ the UI labels this as local history rather than claiming a global backend member
 - **Change password** for every role: sidebar «تغيير كلمة المرور» → `ChangePasswordDialog`
   (`POST Auth/change-password`, Swagger body), strength rules shared with registration.
 - **Teacher notes error** is a server rule (#14); no frontend workaround.
+
+## ADR-032 — Redesign 2026-12: 35 interactive learning games, new palette, role tones
+
+**Date:** 2026-12-08 · **Status:** Accepted (redesign brief)
+
+- **Learning games.** `src/components/games/learning/` adds 35 games in four domains (letters,
+  reading, math, thinking), each a lazy chunk, built on a shared kit (GameFrame, drag-and-drop with
+  tap alternative, SVG tracing, canvas colouring clipped to the glyph, writing board, custom SVG
+  art). Catalogue: `docs/LEARNING_GAMES.md`; architecture: `docs/GAME_ENGINE.md` §10.
+- **Same workflow.** Games are activities of type `game` chosen by the existing `Slug`; the Admin
+  manages them (template list, preview, level), the Specialist assigns them, the Parent plays them
+  from the plan. No new routes, tabs or permissions for Parent, Specialist or Teacher.
+- **Levels** come from the child's age (ADR-031: not shown, no picker), clamped to the levels a
+  game fits; an Admin-fixed level in the slug (`-easy|-medium|-hard`) wins.
+- **Modes.** Training (hints, retries, gentle feedback) and assessment (no hints, no answers, one
+  try). Results are never saved locally or shown as saved; storage needs
+  `docs/BACKEND_REQUIRED_CHANGES.md` §1.
+- **Palette.** Indigo #6366F1 (strong #4F46E5 for text/buttons), violet #8B5CF6, teal #14B8A6,
+  amber #FBBF24, background #F8FAFC, text #1E293B — only in `tokens.css`.
+- **Role tones.** `DashboardLayout tone` gives each area an accent (admin indigo, specialist teal,
+  teacher violet, parent amber) for the sidebar, header and welcome banner; layout and navigation
+  stay identical.
+- **Dev-only games lab** at `/ui-preview/child/games` (never in production builds) for QA.
+- **No Tests / Games tabs for Parent, Teacher, Specialist** (2026-12-08, owner request): the
+  dev-mock practice catalogs are listed only for the Admin. Children reach games and tests through
+  the assigned training plan and the one-time initial assessment; the routes themselves are
+  unchanged.

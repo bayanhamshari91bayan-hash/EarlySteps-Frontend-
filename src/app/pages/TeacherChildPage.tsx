@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Select, FormField } from '@/components/ui/Field';
-import { ArrowRight, Eye, UserX } from 'lucide-react';
+import { ArrowRight, Eye, MessageSquareText, Target, UserX } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 
 import {
@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { Button, getButtonClassName } from '@/components/ui/Button';
+import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import { childFacts } from '@/features/children';
 import { TeacherNotesSection } from '@/features/feedback';
 import { ChildPlanPanel, PlanActivityResultDetails } from '@/features/training-plans';
@@ -23,6 +24,15 @@ import { summarizePlan } from '@/services/api/planSummary';
 import { useSession } from '@/services/session';
 
 import styles from './ChildDashboardPage.module.css';
+
+type TeacherTab = 'plan' | 'notes' | 'answers';
+
+/** The teacher's child file as tabs, like the specialist's (client revision 2026-12-11). */
+const TABS: readonly TabItem<TeacherTab>[] = [
+  { value: 'plan', label: 'الخطة التدريبية', icon: <Target aria-hidden="true" /> },
+  { value: 'notes', label: 'ملاحظات المعلم', icon: <MessageSquareText aria-hidden="true" /> },
+  { value: 'answers', label: 'إجابات الطفل', icon: <Eye aria-hidden="true" /> },
+];
 
 /**
  * Teacher child file (client revision 2026-11): full-width header with the child's facts (parent,
@@ -35,6 +45,7 @@ import styles from './ChildDashboardPage.module.css';
 export function TeacherChildPage() {
   const { childId = '' } = useParams();
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+  const [tab, setTab] = useState<TeacherTab>('plan');
   const { paths } = useRoleArea();
   const children = useChildrenForRole('Teacher');
   // Teacher/children lists the signed-in teacher's own children: they are this child's teacher.
@@ -81,8 +92,10 @@ export function TeacherChildPage() {
   } else {
     body = (
       <>
-        {/* Client revision 2026-11: full-width header, then the plan progress across the page. */}
+        {/* Full-width header, then the file as three tabs (client revision 2026-12-11). */}
         <ChildHero
+          tone="tinted"
+          kid={{ id: child.id, gender: child.gender }}
           name={child.fullName}
           eyebrow="الخطة التدريبية وملاحظات المعلم"
           facts={childFacts(child, {
@@ -90,26 +103,37 @@ export function TeacherChildPage() {
             teacherName: session?.user.name ?? null,
           })}
         />
-        {summary && summary.total > 0 ? <PlanProgressCard summary={summary} /> : null}
-        <div className={styles.main}>
-          <div className={styles.main}>
+        <Tabs
+          className={styles.fileTabs}
+          label="ملف الطفل"
+          items={TABS}
+          value={tab}
+          onChange={setTab}
+        >
+          {/* Panels stay mounted so an unsaved note survives switching tabs. */}
+          <div className={styles.main} hidden={tab !== 'plan'}>
+            {summary && summary.total > 0 ? <PlanProgressCard summary={summary} /> : null}
             <AssessmentPlanGate status={assessment}>
               <ChildPlanPanel
                 childId={child.id}
                 showSummary={false}
                 onSelectResult={(activity) => {
                   setSelectedActivityId(activity.id);
+                  setTab('answers');
                 }}
                 showAnswers
               />
             </AssessmentPlanGate>
           </div>
-          <div className={styles.columns}>
+          <div className={styles.main} hidden={tab !== 'notes'}>
             <TeacherNotesSection childId={child.id} />
+          </div>
+          <div className={styles.main} hidden={tab !== 'answers'}>
             <DashboardPanel
               id="teacher-child-answers"
               title="نتيجة النشاط وإجابات الطفل"
               icon={Eye}
+              iconTone="area"
             >
               {selectedActivity ? (
                 <>
@@ -143,7 +167,7 @@ export function TeacherChildPage() {
               )}
             </DashboardPanel>
           </div>
-        </div>
+        </Tabs>
       </>
     );
   }

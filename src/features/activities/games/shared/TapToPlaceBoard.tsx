@@ -1,3 +1,4 @@
+import { useCarry } from '@/components/games/shared/useCarry';
 import { cx } from '@/utils/classNames';
 
 import type { PlaceState } from './tapToPlace';
@@ -30,17 +31,19 @@ export function TapToPlaceBoard({
   result = null,
   isLocked = false,
 }: TapToPlaceBoardProps) {
+  const carry = useCarry();
   const emptySlots = kind === 'letter' ? state.tray.length : 0;
   const isEmpty = state.placed.length === 0 && emptySlots === 0;
 
   return (
-    <div className={styles.board}>
+    <div {...carry} className={styles.board}>
       <ul
         className={cx(
           styles.line,
           result === 'correct' && styles.lineCorrect,
           result === 'wrong' && styles.lineWrong,
         )}
+        data-dock="line"
         aria-label={lineLabel}
       >
         {state.placed.map((token) => (
@@ -70,6 +73,7 @@ export function TapToPlaceBoard({
           <li key={token.id}>
             <button
               type="button"
+              data-piece={token.id}
               className={cx(styles.token, kind === 'letter' && styles.letter)}
               disabled={isLocked}
               onClick={() => {

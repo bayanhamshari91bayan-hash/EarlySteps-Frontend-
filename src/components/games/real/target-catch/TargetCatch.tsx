@@ -41,6 +41,7 @@ export function TargetCatch({ level, onComplete, random = Math.random }: EngineP
   const [balloons, setBalloons] = useState<Balloon[]>(() =>
     Array.from({ length: level.balloons }, (_, lane) => makeBalloon(lane, lane === 0, lane)),
   );
+  const [paused, setPaused] = useState(false);
   const [caught, setCaught] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [wiggling, setWiggling] = useState<number | null>(null);
@@ -96,7 +97,18 @@ export function TargetCatch({ level, onComplete, random = Math.random }: EngineP
       <p className={styles.status} role="status">
         {message}
       </p>
+      <button
+        type="button"
+        className={styles.pause}
+        aria-pressed={paused}
+        onClick={() => {
+          setPaused(!paused);
+        }}
+      >
+        {paused ? 'حرّك البالونات' : 'ثبّت البالونات'}
+      </button>
       <ul
+        data-paused={paused}
         className={styles.field}
         aria-label="منطقة اللعب"
         style={{ '--lanes': level.balloons.toString() } as CSSProperties}

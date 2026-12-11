@@ -1,9 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
-import { REAL_GAME_LIST, resolveGameTemplate, resolveRealGame } from '@/components/games';
+import {
+  DOMAIN_LABELS,
+  fixedLevel,
+  LEARNING_GAME_LIST,
+  LEVEL_LABELS,
+  levelsText,
+  REAL_GAME_LIST,
+  resolveGameTemplate,
+  resolveLearningGame,
+  resolveRealGame,
+  type Difficulty,
+  type LearningGameDefinition,
+} from '@/components/games';
 
 import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
 import { Button } from '@/components/ui/Button';
@@ -17,6 +29,7 @@ import { ACTIVITY_TYPE_LABELS, ADD_LABELS, type ActivitySummary, type Category }
 
 import styles from './content.module.css';
 import { GameTypePicker, type GameTypeOption } from './GameTypePicker';
+import { withLevel } from './gameSlug';
 import { ImageField } from './ImageField';
 
 export interface ActivityFormDialogProps {
@@ -26,19 +39,44 @@ export interface ActivityFormDialogProps {
   categories: readonly Category[];
   /** Games: the real game chosen from «قوالب الألعاب» before opening the form. */
   initialTemplate?: string | undefined;
+  /** Create from a category page: that category is preselected. */
+  initialCategoryId?: string | undefined;
   onClose: () => void;
 }
 
-const REAL_GAME_OPTIONS: readonly GameTypeOption[] = REAL_GAME_LIST.map((game) => ({
-  slug: game.slug,
-  name: game.name,
-  description: game.tagline,
-  skill: game.skill,
-  icon: game.icon,
-}));
+function learningOption(game: LearningGameDefinition): GameTypeOption {
+  return {
+    slug: game.slug,
+    name: game.name,
+    description: game.tagline,
+    skill: game.skill,
+    icon: game.icon,
+    group: DOMAIN_LABELS[game.domain],
+    ages: levelsText(game.levels),
+    levels: game.levels,
+  };
+}
 
-/** The game type a saved slug names: one of the five real games, else a legacy template. */
+const REAL_GAME_OPTIONS: readonly GameTypeOption[] = [
+  ...LEARNING_GAME_LIST.map(learningOption),
+  ...REAL_GAME_LIST.map((game) => ({
+    slug: game.slug,
+    name: game.name,
+    description: game.tagline,
+    skill: game.skill,
+    icon: game.icon,
+    group: 'ألعاب الحركة السريعة',
+  })),
+];
+
+/** The game type a saved slug names: a learning game, one of the five real games, else a legacy template. */
 function savedGameType(slug: string | null | undefined): GameTypeOption | null {
+  const learning = resolveLearningGame(slug);
+  if (learning) {
+    // A game no longer offered (hidden from the list) stays editable on its saved activity.
+    const offered = REAL_GAME_OPTIONS.find((option) => option.slug === learning.slug);
+    return offered ?? { ...learningOption(learning), isLegacy: true };
+  }
   const real = resolveRealGame(slug);
   if (real) return REAL_GAME_OPTIONS.find((option) => option.slug === real.slug) ?? null;
   const legacy = resolveGameTemplate(slug);
@@ -74,6 +112,7 @@ export function ActivityFormDialog({
   activity,
   categories,
   initialTemplate,
+  initialCategoryId,
   onClose,
 }: ActivityFormDialogProps) {
   const saveMutation = useSaveActivity();
@@ -99,10 +138,12 @@ export function ActivityFormDialog({
       title: activity?.title ?? '',
       description: activity?.description ?? '',
       slug: activity?.slug ?? (templateSlug || ''),
-      categoryId: activity?.categoryId ?? '',
+      categoryId: activity?.categoryId ?? initialCategoryId ?? '',
       icon: null,
     },
   });
+
+  const watchedSlug = useWatch({ control, name: 'slug' });
 
   const chooseTemplate = (next: string) => {
     const current = getValues('slug');
@@ -143,8 +184,36 @@ export function ActivityFormDialog({
             <GameTypePicker options={options} value={templateSlug} onChange={chooseTemplate} />
             {template && !template.isLegacy ? (
               <p className={styles.muted} role="status">
-                {`«${template.name}» لعبة جاهزة بمحتوى ومستويات (سهل / متوسط / صعب) من التطبيق، ولا تحتاج إلى أسئلة.`}
+                {template.ages
+                  ? `«${template.name}» لعبة تفاعلية جاهزة بمحتواها، ولا تحتاج إلى أسئلة. تناسب: ${template.ages}.`
+                  : `«${template.name}» لعبة جاهزة بمحتوى ومستويات (سهل / متوسط / صعب) من التطبيق، ولا تحتاج إلى أسئلة.`}
               </p>
+            ) : null}
+            {template?.levels ? (
+              <FormField
+                label="مستوى اللعبة"
+                hint="«حسب عمر الطفل» يختار المستوى تلقائيًا. اختر مستوى ثابتًا لإنشاء نسخة تناسب قدرات معيّنة يختارها الأخصائي."
+              >
+                {(field) => (
+                  <Select
+                    {...field}
+                    value={fixedLevel(watchedSlug, template.slug) ?? ''}
+                    onChange={(event) => {
+                      const level = (event.target.value || null) as Difficulty | null;
+                      setValue('slug', withLevel(getValues('slug'), template.slug, level), {
+                        shouldValidate: true,
+                      });
+                    }}
+                  >
+                    <option value="">حسب عمر الطفل</option>
+                    {template.levels?.map((level) => (
+                      <option key={level} value={level}>
+                        {`${LEVEL_LABELS[level].name} (${LEVEL_LABELS[level].ages})`}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </FormField>
             ) : null}
           </div>
         ) : null}

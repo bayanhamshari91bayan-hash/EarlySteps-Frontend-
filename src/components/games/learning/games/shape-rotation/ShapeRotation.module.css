@@ -1,0 +1,36 @@
+.stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block-end: var(--space-4);
+}
+
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: var(--shadow-card);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.svg {
+  inline-size: min(100%, 15rem);
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+.spin {
+  transform-box: view-box;
+  transform-origin: 70px 70px;
+  transition: transform 450ms var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    transition: none;
+  }
+}

@@ -124,13 +124,13 @@ function trimOrNull(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/** `GET …/available-activities?type=test|game` */
+/** `GET …/available-activities` (all types; `?type=test|game` narrows it). */
 export async function fetchAvailableActivities(
   childId: string,
-  type: ActivityType,
+  type?: ActivityType,
 ): Promise<AvailableActivity[]> {
   const { data } = await httpClient.get<unknown>(TRAINING_PLAN_PATHS.available(childId), {
-    params: { type },
+    params: type ? { type } : {},
   });
   return z
     .array(availableActivitySchema)
@@ -149,8 +149,27 @@ export async function fetchAvailableActivities(
 }
 
 /** `POST …/activities` `{ activityId }` (Swagger `AssignActivityToChildRequest`). */
-export async function assignActivity(childId: string, activityId: string): Promise<void> {
-  await httpClient.post(TRAINING_PLAN_PATHS.activities(childId), { activityId });
+/** A ready game of the platform (code template) that may have no activity row yet. */
+export interface GameTemplatePick {
+  gameSlug: string;
+  gameTitle: string;
+  gameDescription: string;
+  categoryName: string;
+}
+
+/**
+ * `POST …/activities` with `{ activityId }`, or with a game template
+ * `{ gameSlug, gameTitle, gameDescription, categoryName }` (backend 2026-12-11): the server uses
+ * the game activity with that slug, or creates it, then adds it to the plan.
+ */
+export async function assignActivity(
+  childId: string,
+  pick: string | GameTemplatePick,
+): Promise<void> {
+  await httpClient.post(
+    TRAINING_PLAN_PATHS.activities(childId),
+    typeof pick === 'string' ? { activityId: pick } : pick,
+  );
 }
 
 /** `DELETE …/activities/{activityId}` — the catalogue activity id (VERIFIED LIVE — WRITE). */

@@ -1,21 +1,26 @@
+import { Panorama } from '@/components/games/arcade/Panorama';
+import { Arcade } from '@/components/games/arcade/Arcade';
+import { adventures } from '../games/adventures';
+import { REAL_GAME_LIST, RealGameSession } from '@/components/games';
+import { useSearchParams } from 'react-router';
+import { World } from '@/components/games/shared/World';
+
 import { Home, RotateCcw, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import {
   Confetti,
-  PlayerBanner,
   PlayerShell,
   ResultPanel,
   SoundToggle,
-  StartScreen,
   starsForScore,
   useSoundEffects,
 } from '@/components/players';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button, getButtonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { ACTIVITY_DIFFICULTY_DISPLAY } from '@/constants/activityCategories';
+
 import { findGame, type GameDefinition } from '@/features/activities/data/games';
 import { GAME_COMPONENTS } from '@/features/activities/games/registry';
 import type { GameResult } from '@/features/activities/games/types';
@@ -37,6 +42,27 @@ export function GamePlayerPage() {
   const { paths } = useRoleArea();
   const sound = useSoundEffects();
 
+  const [params] = useSearchParams();
+  const level = params.get('level');
+  const board = REAL_GAME_LIST.find((item) => item.slug === gameId);
+  if (board)
+    return (
+      <PlayerShell
+        exitTo={paths.games}
+        title={board.name}
+        category="neutral"
+        emoji={board.emoji}
+        width="wide"
+      >
+        <RealGameSession
+          key={board.slug}
+          game={board}
+          difficulty={level === 'medium' || level === 'hard' ? level : 'easy'}
+          exitTo={paths.games}
+          exitLabel={ALL_GAMES_LABEL}
+        />
+      </PlayerShell>
+    );
   if (!game) {
     return (
       <PlayerShell exitTo={paths.games} title="اللعبة غير موجودة" category="neutral" emoji="🎮">
@@ -64,7 +90,9 @@ export function GamePlayerPage() {
       emoji={game.emoji}
       end={<SoundToggle isMuted={sound.isMuted} onToggle={sound.toggleMuted} />}
     >
-      <GameSession key={game.id} game={game} gamesPath={paths.games} sound={sound} />
+      <World id={game.id} quiet>
+        <GameSession key={game.id} game={game} gamesPath={paths.games} sound={sound} />
+      </World>
     </PlayerShell>
   );
 }
@@ -78,22 +106,28 @@ interface GameSessionProps {
 function GameSession({ game, gamesPath, sound }: GameSessionProps) {
   const [phase, setPhase] = useState<Phase>({ name: 'start' });
   const [attempt, setAttempt] = useState(0);
+  const [params] = useSearchParams();
+  const requested = params.get('level');
+  const stageLevel =
+    requested === 'easy' || requested === 'medium' || requested === 'hard'
+      ? requested
+      : game.difficulty;
   const Game = GAME_COMPONENTS[game.id];
-  const difficulty = ACTIVITY_DIFFICULTY_DISPLAY[game.difficulty].label;
 
   if (phase.name === 'start') {
     return (
-      <StartScreen
-        category={game.category}
-        emoji={game.emoji}
-        title={game.title}
-        description={game.description}
-        badge={difficulty}
-        instructions={game.instructions}
-        onStart={() => {
-          setPhase({ name: 'playing' });
-        }}
-      />
+      <section className="arc-start">
+        <h2>كيف ألعب؟</h2>
+        <Panorama id={game.id} />
+        <Button
+          size="lg"
+          onClick={() => {
+            setPhase({ name: 'playing' });
+          }}
+        >
+          ابدأ اللعبة
+        </Button>
+      </section>
     );
   }
 
@@ -136,23 +170,42 @@ function GameSession({ game, gamesPath, sound }: GameSessionProps) {
 
   return (
     <>
-      <PlayerBanner
-        category={game.category}
-        emoji={game.emoji}
-        title={game.title}
-        description={game.description}
-        badge={difficulty}
-      />
-      <Card>
-        <Game
-          key={attempt}
-          sound={sound}
-          onFinish={(result) => {
-            sound.play('win');
-            setPhase({ name: 'result', result });
-          }}
-        />
-      </Card>
+      <h2 className="visually-hidden">{game.title}</h2>
+      <Arcade
+        key={attempt}
+        id={game.id}
+        difficulty={stageLevel}
+        make={() => adventures(game.id, stageLevel)}
+        sound={sound.play}
+        finish={(r) => {
+          sound.play('win');
+          setPhase({
+            name: 'result',
+            result: {
+              correct: r.correct,
+              total: r.total,
+              summary:
+                'أنهيت ' +
+                String(r.total) +
+                ' مهام. من المحاولة الأولى ' +
+                String(r.correct) +
+                ' · وقت اللعب بالثواني ' +
+                String(r.seconds),
+            },
+          });
+        }}
+      >
+        <Card>
+          <Game
+            key={attempt}
+            sound={sound}
+            onFinish={(result) => {
+              sound.play('win');
+              setPhase({ name: 'result', result });
+            }}
+          />
+        </Card>
+      </Arcade>
     </>
   );
 }

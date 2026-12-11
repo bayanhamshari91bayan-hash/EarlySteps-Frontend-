@@ -38,3 +38,11 @@
   background: var(--color-success-soft);
   color: var(--color-success-strong);
 }
+.sequence {
+  padding: 18px;
+  background: linear-gradient(#ffefc0 65%, #995638 66% 72%, #efac70 73%);
+  border-radius: 18px;
+}
+.number {
+  box-shadow: 0 6px #975532;
+}

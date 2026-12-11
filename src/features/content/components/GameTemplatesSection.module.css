@@ -1,0 +1,282 @@
+/* Ready games (client revision 2026-12-09): one tidy section, a colour per game group. */
+
+.section {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.group {
+  --tone: var(--color-info);
+  --tone-strong: var(--color-info-strong);
+  --tone-soft: var(--color-info-soft);
+
+  display: grid;
+  gap: var(--space-4);
+}
+
+.group[data-domain='letters'] {
+  --tone: var(--color-primary);
+  --tone-strong: var(--color-primary-strong);
+  --tone-soft: var(--color-primary-soft);
+}
+
+.group[data-domain='reading'] {
+  --tone: var(--color-success);
+  --tone-strong: var(--color-success-strong);
+  --tone-soft: var(--color-success-soft);
+}
+
+.group[data-domain='math'] {
+  --tone: var(--color-warning);
+  --tone-strong: var(--color-warning-strong);
+  --tone-soft: var(--color-warning-soft);
+}
+
+.group[data-domain='thinking'] {
+  --tone: var(--color-violet);
+  --tone-strong: var(--color-violet-strong);
+  --tone-soft: var(--color-violet-soft);
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block-end: var(--space-3);
+  border-block-end: 2px solid var(--tone-soft);
+}
+
+.groupIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-xs);
+  background: var(--tone);
+  color: var(--color-text-on-dark);
+}
+
+.groupIcon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-black);
+}
+
+.groupCount {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--tone-soft);
+  color: var(--tone-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-block-start: 5px solid var(--tone);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  transition:
+    box-shadow var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
+}
+
+.card:hover,
+.card:focus-within {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--radius-sm);
+  background: var(--tone-soft);
+  color: var(--tone-strong);
+}
+
+.icon svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-primary);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+}
+
+.skill {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  background: var(--tone-soft);
+  color: var(--tone-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.skill svg {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin-block-start: 0.2rem;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-block-start: auto;
+  padding-block-start: var(--space-2);
+}
+
+.actions > * {
+  justify-content: center;
+}
+
+.actions[data-single='true'] {
+  grid-template-columns: 1fr;
+}
+
+/* Inside a category the whole card opens the game. */
+.card[data-clickable='true'] {
+  position: relative;
+  cursor: pointer;
+}
+
+.card[data-clickable='true']:hover {
+  border-color: var(--tone);
+}
+
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.card:has(.open:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Initial assessment: small cards (name only) so a category fits on one screen. */
+.grid[data-compact='true'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-2);
+}
+
+.grid[data-compact='true'] .card {
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-start-width: 3px;
+  box-shadow: none;
+}
+
+.grid[data-compact='true'] .card:hover,
+.grid[data-compact='true'] .card:focus-within {
+  transform: none;
+}
+
+.grid[data-compact='true'] .icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+
+.grid[data-compact='true'] .icon svg {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+
+.grid[data-compact='true'] .name {
+  font-size: var(--font-size-md);
+}
+
+.grid[data-compact='true'] .tagline,
+.grid[data-compact='true'] .skill {
+  display: none;
+}
+
+/* Initial assessment: the tick sits above the card-wide preview button. */
+.pick {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  margin: 0;
+  accent-color: var(--tone);
+  cursor: pointer;
+}
+
+.card[data-selected='true'] {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card:hover,
+  .card:focus-within {
+    transform: none;
+  }
+}

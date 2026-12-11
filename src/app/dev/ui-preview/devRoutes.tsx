@@ -37,6 +37,10 @@ export const devPreviewRoutes: RouteObject[] = [
         index: true,
         lazy: async () => ({ Component: (await import('./ChildPreviewPage')).ChildPreviewPage }),
       },
+      {
+        path: `${DEV_PREVIEW_PATHS.gamesLab}/:slug?`,
+        lazy: async () => ({ Component: (await import('./GamesLabPage')).GamesLabPage }),
+      },
     ],
   },
 ];

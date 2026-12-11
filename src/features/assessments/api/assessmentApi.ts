@@ -9,7 +9,12 @@ import { toChoiceQuestionType, type ChoiceAnswer } from '@/components/players';
 import { AppError } from '@/services/http/apiError';
 import { httpClient } from '@/services/http/httpClient';
 
-import type { AssessmentCategory, AssessmentQuestion, StartedAssessment } from '../types';
+import type {
+  AssessmentCategory,
+  AssessmentQuestion,
+  GameResultInput,
+  StartedAssessment,
+} from '../types';
 
 /**
  * Initial assessment endpoints (Swagger `/api/initial-assessment/*`), live contracts:
@@ -24,6 +29,8 @@ export const ASSESSMENT_PATHS = {
   answer: (assessmentId: string) => `initial-assessment/${encodeURIComponent(assessmentId)}/answer`,
   complete: (assessmentId: string) =>
     `initial-assessment/${encodeURIComponent(assessmentId)}/complete`,
+  gameResult: (assessmentId: string, slug: string) =>
+    `initial-assessment/${encodeURIComponent(assessmentId)}/games/${encodeURIComponent(slug)}/result`,
 } as const;
 
 const optionSchema = z.looseObject({
@@ -47,6 +54,9 @@ const startSchema = z.looseObject({
       id: z.string().nullish(),
       name: z.string().nullish(),
       questions: z.array(questionSchema).nullish(),
+      games: z
+        .array(z.looseObject({ gameSlug: z.string(), order: z.number().nullish() }))
+        .nullish(),
     }),
   ),
 });
@@ -95,7 +105,18 @@ export function parseStartResponse(data: unknown): StartedAssessment {
       mapQuestion(question, { id: category.id ?? null, title: category.name ?? null }),
     ),
   );
-  return { assessmentId, questions };
+  const games = categories.flatMap((category) =>
+    category.id
+      ? [...(category.games ?? [])]
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+          .map((game) => ({
+            categoryId: category.id ?? '',
+            categoryName: category.name ?? null,
+            slug: game.gameSlug,
+          }))
+      : [],
+  );
+  return { assessmentId, questions, games };
 }
 
 /**
@@ -161,4 +182,21 @@ export async function submitAnswer(input: AnswerInput): Promise<void> {
  */
 export async function completeAssessment(assessmentId: string): Promise<void> {
   await httpClient.post(ASSESSMENT_PATHS.complete(assessmentId));
+}
+
+/**
+ * The result of one ready game / ready test of the assessment (backend change 2026-12-09):
+ * `{ categoryId, score (0–100), correctCount, totalCount, durationSeconds, answers }` (answers
+ * since 2026-12-11: `[{ prompt, childAnswer, correctAnswer, isCorrect }]`); 400 `{ message }`
+ * when it is not part of the assessment or was already played.
+ */
+export async function submitGameResult(input: GameResultInput): Promise<void> {
+  await httpClient.post(ASSESSMENT_PATHS.gameResult(input.assessmentId, input.slug), {
+    categoryId: input.categoryId,
+    score: input.score,
+    correctCount: input.correctCount,
+    totalCount: input.totalCount,
+    durationSeconds: input.durationSeconds,
+    answers: input.answers,
+  });
 }

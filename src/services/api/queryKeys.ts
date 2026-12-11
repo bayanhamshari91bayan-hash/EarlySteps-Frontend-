@@ -16,6 +16,7 @@ export const queryKeys = {
   reports: {
     all: ['reports'] as const,
     specialist: () => ['reports', 'specialist'] as const,
+    admin: () => ['reports', 'admin'] as const,
     byChild: (childId: string) => ['reports', 'child', childId] as const,
   },
   trainingPlans: {
@@ -45,6 +46,7 @@ export const queryKeys = {
       ['content', 'activity', type, activityId] as const,
     question: (questionId: string) => ['content', 'question', questionId] as const,
     initialAssessmentCategories: () => ['content', 'initialAssessment', 'categories'] as const,
+    initialAssessmentGames: () => ['content', 'initialAssessment', 'games'] as const,
     categoryQuestions: (categoryId: string) =>
       ['content', 'categoryQuestions', categoryId] as const,
   },
@@ -53,6 +55,8 @@ export const queryKeys = {
     specialist: () => ['dashboards', 'specialist'] as const,
     teacher: () => ['dashboards', 'teacher'] as const,
     superAdmin: () => ['dashboards', 'superAdmin'] as const,
+    /** Raw `GET Admin/users` (no filter) for the Admin dashboard: role totals, newest accounts. */
+    adminUserTotals: () => ['dashboards', 'adminUserTotals'] as const,
   },
   users: {
     all: ['users'] as const,

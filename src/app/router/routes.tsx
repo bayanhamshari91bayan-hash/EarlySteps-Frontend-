@@ -1,3 +1,4 @@
+import { LoadingState } from '@/components/shared/LoadingState';
 import type { RouteObject } from 'react-router';
 
 import { devPreviewRoutes } from '@/app/dev/ui-preview/devRoutes';
@@ -21,6 +22,7 @@ const loadAuth = () => import('@/features/auth');
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    hydrateFallbackElement: <LoadingState />,
     errorElement: <RouteErrorPage />,
     children: [
       { path: ROUTE_PATHS.home, element: <LandingPage /> },

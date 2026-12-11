@@ -100,17 +100,16 @@ describe('ActivitiesPage', () => {
     expect(screen.queryByRole('link', { name: 'اختبار الأعداد' })).not.toBeInTheDocument();
   });
 
-  it('explains that no games exist yet and offers «إضافة لعبة» (no demo games)', async () => {
+  it('shows the ready games instead of an empty box when no game is saved yet (no demo games)', async () => {
     server.use(http.get(apiUrl('Admin/activities/:type'), () => HttpResponse.json([])));
     renderContent(`${ADMIN_PATHS.activities}?type=game`);
 
-    expect(await screen.findByText('لا توجد ألعاب مضافة حالياً')).toBeInTheDocument();
-    expect(
-      screen.getByText('يمكن للإدارة إضافة ألعاب ليتم إسنادها لاحقاً ضمن الخطة التدريبية.'),
-    ).toBeInTheDocument();
+    // Client revision 2026-12-09: the empty box is gone; the ready games take its place.
+    expect(await screen.findByRole('list', { name: 'قوالب الألعاب' })).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد ألعاب مضافة حالياً')).not.toBeInTheDocument();
     const addButtons = await screen.findAllByRole('button', { name: 'إضافة لعبة' });
-    expect(addButtons).toHaveLength(2); // page action + empty-state action
-    await userEvent.click(addButtons[1] ?? addButtons[0] ?? document.body);
+    expect(addButtons).toHaveLength(1); // the page action
+    await userEvent.click(addButtons[0] ?? document.body);
     const dialog = screen.getByRole('dialog', { name: 'إضافة لعبة' });
     expect(within(dialog).getByText('النوع: الألعاب')).toBeInTheDocument();
   });
@@ -206,7 +205,8 @@ describe('ActivitiesPage', () => {
 
       const dialog = screen.getByRole('dialog', { name: 'إضافة لعبة' });
       const types = within(dialog).getByRole('group', { name: 'نوع اللعبة' });
-      expect(within(types).getAllByRole('radio')).toHaveLength(5);
+      // The 22 offered learning games (client list 2026-12-09) + the five real games.
+      expect(within(types).getAllByRole('radio')).toHaveLength(27);
       expect(within(types).getByRole('radio', { name: /^لعبة الذاكرة/ })).toBeChecked();
       expect(within(dialog).getByText(/ولا تحتاج إلى أسئلة/)).toBeInTheDocument();
       expect(within(dialog).getByLabelText(/المعرّف المختصر/)).toHaveValue('memory-pairs');

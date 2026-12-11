@@ -1,0 +1,20 @@
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 6.5rem;
+  block-size: 6.5rem;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 3px var(--kid-ring),
+    var(--shadow-card);
+}
+
+.image {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}

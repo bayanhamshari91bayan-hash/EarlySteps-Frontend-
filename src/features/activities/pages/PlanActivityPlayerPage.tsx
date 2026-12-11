@@ -1,17 +1,25 @@
+import { Connections } from '@/components/games/shared/Connections';
+import { World } from '@/components/games/shared/World';
+import { Guide, Trail, Recall } from '@/components/games/shared/Adventure';
 import { mediaKeys } from '@/services/media/localMedia';
 import { ArrowLeft, CircleCheck, Eye, FileQuestion, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 
 import {
   DEFAULT_REAL_GAME,
   difficultyForAge,
   GAME_TEMPLATES,
+  LearningGameSession,
+  levelFor,
   REAL_GAMES,
   RealGameSession,
   resolveGameTemplate,
+  resolveLearningGame,
   resolveRealGame,
+  scoreFromSummary,
   type GameQuestion,
+  type SessionFigure,
 } from '@/components/games';
 import {
   AnswerTile,
@@ -36,6 +44,7 @@ import type { AppError } from '@/services/http/apiError';
 import { HTTP_STATUS } from '@/services/http/httpStatus';
 
 import {
+  useCompletePlanGame,
   usePlanActivityDetail,
   useSubmitPlanActivity,
   type PlanActivityDetail,
@@ -175,6 +184,7 @@ function PlanActivityRun({ childId, detail, exitTo, isPractice = false, onRestar
 
   return (
     <>
+      <Guide instruction={CHOICE_HINTS[type]} stars={index} />
       <QuestionProgress current={index + 1} total={questions.length} />
       <Card className={styles.questionCard}>
         <h2 className={styles.question} ref={questionRef} tabIndex={-1}>
@@ -211,6 +221,9 @@ function PlanActivityRun({ childId, detail, exitTo, isPractice = false, onRestar
           );
         })}
       </ul>
+      {type === 'Sequence' && (
+        <Trail ids={selection} options={question.options} change={setSelection} />
+      )}
       {type === 'Sequence' && selection.length > 0 ? (
         <Button
           variant="outline"
@@ -243,16 +256,36 @@ function toGameQuestions(questions: readonly PlanQuestion[]): GameQuestion[] {
 }
 
 /**
+ * A plan game's end button (client revision 2026-12-11): saves the round once
+ * (`complete-game`) and goes back to the child's page — the game cannot be replayed.
+ */
+function useSaveGame(childId: string, planActivityId: string, exitTo: string) {
+  const navigate = useNavigate();
+  const mutation = useCompletePlanGame(childId, planActivityId);
+  const save = (summary: readonly SessionFigure[], seconds: number) => {
+    if (mutation.isPending) return;
+    mutation.mutate(
+      { ...scoreFromSummary(summary), durationSeconds: seconds },
+      {
+        onSuccess: () => {
+          void navigate(exitTo);
+        },
+      },
+    );
+  };
+  const error = mutation.error ? <ApiErrorAlert error={mutation.error} /> : null;
+  return { save, error, doneLabel: mutation.isPending ? 'جارٍ حفظ النتيجة…' : 'حفظ النتيجة' };
+}
+
+/**
  * A child's training-plan activity, played from the server's questions; the result is saved.
  * Routing (client revisions 2026-10 / 2026-11):
  * - a game whose `slug` names one of the five real games opens that game (`components/games/real`),
- *   as does a game with no usable slug and no questions; real games are always replayable and are
- *   never submitted (no backend contract stores their result — BACKEND_REQUESTS);
+ *   as does a game with no usable slug and no questions; learning and real games save their round
+ *   once with `complete-game` (backend 2026-12-11);
  * - other games open their legacy template engine (unknown slug with questions → visual search);
  * - tests use the generic player;
- * - a game that already has a saved result reopens as a practice run that is not submitted
- *   (one result per activity on the server; a second submit → 409); a completed test is done and
- *   has no retry (client revision 2026-11);
+ * - a completed game or test is done and cannot be played again (client revision 2026-12-11);
  * - the Teacher reviews results on the child page and does not play the child's activities.
  */
 export function PlanActivityPlayerPage() {
@@ -260,11 +293,17 @@ export function PlanActivityPlayerPage() {
   const { role, paths } = useRoleArea();
   const isTeacher = role === 'Teacher';
   const query = usePlanActivityDetail(isTeacher ? '' : childId, activityId);
+  const saveGame = useSaveGame(
+    childId,
+    query.data?.activity.id ?? activityId,
+    paths.childProfile(childId),
+  );
   const children = useChildrenForRole(role);
   const childAge = children.data?.find((item) => item.id === childId)?.age ?? null;
   // "Already done" is decided on the first load: after this session's submission the refetched
   // activity is completed, but the run (and its result screen) stays on screen.
   const [completedOnLoad, setCompletedOnLoad] = useState<boolean | null>(null);
+  const [questionActivity, openQuestions] = useState<string | null>(null);
   const [practiceRun, setPracticeRun] = useState(0);
   if (query.data && completedOnLoad === null) {
     setCompletedOnLoad(query.data.activity.isCompleted);
@@ -325,20 +364,72 @@ export function PlanActivityPlayerPage() {
     );
   }
   const { activity, questions } = query.data;
+  // Client revision 2026-12-11: nothing in the plan is played twice.
+  if ((completedOnLoad ?? activity.isCompleted) && activity.type === 'game') {
+    return (
+      <PlayerShell {...shell}>
+        <EmptyState
+          icon={<CircleCheck />}
+          title="أنهى الطفل هذه اللعبة 👏"
+          description="حُفظت نتيجة هذه اللعبة، ويراجعها الأخصائي. كل لعبة تُلعب مرة واحدة في الخطة التدريبية."
+          action={backLink}
+        />
+      </PlayerShell>
+    );
+  }
   if (activity.type === 'game') {
+    // Learning games (2026-12): chosen by the Admin through the saved slug; the level is the
+    // Admin's fixed level in the slug, otherwise the child's age group.
+    const learningGame = resolveLearningGame(activity.slug);
+    if (learningGame && questionActivity !== activity.id) {
+      return (
+        <PlayerShell {...shell} emoji={learningGame.emoji} width="wide">
+          {questions.length > 0 && (
+            <Button
+              onClick={() => {
+                openQuestions(activity.id);
+              }}
+            >
+              {activity.isCompleted ? 'تدرّب على أسئلة الخطة' : 'أجب عن أسئلة الخطة لحفظ النتيجة'}
+            </Button>
+          )}
+          {saveGame.error}
+          <LearningGameSession
+            game={learningGame}
+            level={levelFor(learningGame, activity.slug, childAge)}
+            exitTo={exitTo}
+            exitLabel="العودة إلى ملف الطفل"
+            onDone={saveGame.save}
+            doneLabel={saveGame.doneLabel}
+          />
+        </PlayerShell>
+      );
+    }
     const realGame =
       resolveRealGame(activity.slug) ??
       (resolveGameTemplate(activity.slug) === null && questions.length === 0
         ? REAL_GAMES[DEFAULT_REAL_GAME]
         : null);
-    if (realGame) {
+    if (realGame && questionActivity !== activity.id) {
       return (
         <PlayerShell {...shell} emoji={realGame.emoji} width="wide">
+          {questions.length > 0 && (
+            <Button
+              onClick={() => {
+                openQuestions(activity.id);
+              }}
+            >
+              {activity.isCompleted ? 'تدرّب على أسئلة الخطة' : 'أجب عن أسئلة الخطة لحفظ النتيجة'}
+            </Button>
+          )}
+          {saveGame.error}
           <RealGameSession
             game={realGame}
             difficulty={difficultyForAge(childAge)}
             exitTo={exitTo}
             exitLabel="العودة إلى ملف الطفل"
+            onDone={saveGame.save}
+            doneLabel={saveGame.doneLabel}
           />
         </PlayerShell>
       );
@@ -394,17 +485,29 @@ export function PlanActivityPlayerPage() {
     return (
       <PlayerShell {...shell} emoji="🎮" width="wide">
         {practiceNotice}
-        <PlanGameRun
-          key={practiceRun}
-          childId={childId}
-          activity={activity}
-          savedActivity={activity}
-          template={template}
-          questions={toGameQuestions(questions)}
-          exitTo={exitTo}
-          isPractice={isPractice}
-          onRestart={restartPractice}
-        />
+        <World id={template.slug} level={difficultyForAge(childAge)}>
+          <PlanGameRun
+            difficulty={difficultyForAge(childAge)}
+            key={practiceRun}
+            childId={childId}
+            activity={activity}
+            savedActivity={activity}
+            template={template}
+            questions={toGameQuestions(questions)}
+            exitTo={exitTo}
+            isPractice={isPractice}
+            onRestart={restartPractice}
+          />
+          <Connections
+            age={childAge}
+            labels={questions.flatMap((q) => q.options.map((o) => o.text))}
+          />
+          <Recall
+            key={activity.id}
+            age={childAge}
+            labels={questions.flatMap((q) => q.options.map((o) => o.text))}
+          />
+        </World>
       </PlayerShell>
     );
   }

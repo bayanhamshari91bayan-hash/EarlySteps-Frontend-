@@ -93,3 +93,11 @@
   font-weight: var(--font-weight-black);
   color: var(--color-success-strong);
 }
+.back {
+  background:
+    radial-gradient(circle, #fff9cd 0 23%, #68d9de 24% 31%, transparent 32%),
+    repeating-conic-gradient(from 10deg at 50% 110%, #207eaa 0deg 10deg, #2993b8 10deg 20deg);
+  border: 4px solid #adeeed;
+  color: #144477;
+  box-shadow: 0 5px #13537c;
+}

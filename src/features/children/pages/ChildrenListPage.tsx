@@ -8,15 +8,16 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ChildAvatarCard } from '@/components/shared/ChildAvatarCard';
 import { SearchField } from '@/components/shared/SearchField';
+import { SuccessDialog } from '@/components/shared/SuccessDialog';
 import { Button, getButtonClassName } from '@/components/ui/Button';
-import { Alert } from '@/components/ui/Feedback';
 import { ADMIN_PATHS } from '@/constants/routes';
 import { useChildrenForRole } from '@/hooks/api/childResources';
 import { useRoleArea } from '@/hooks/useRoleArea';
 
 import { ChildFormDialog } from '../components/ChildFormDialog';
-import { ChildListCard } from '../components/ChildListCard';
+import { ParentChildrenBanner } from '../components/ParentChildrenBanner';
 
 import styles from './ChildrenListPage.module.css';
 import { CHILDREN_LIST_COPY } from './childrenCopy';
@@ -36,6 +37,7 @@ const COPY = {
   adminBlockedText:
     'لا يوفّر الخادم حالياً قائمة بجميع الأطفال للمدير. يمكنك عرض أطفال كل ولي أمر من صفحة المستخدمين.',
   goToUsers: 'الانتقال إلى المستخدمين',
+  count: (count: number) => (count === 1 ? 'طفل واحد' : `عدد الأطفال: ${count.toString()}`),
 } as const;
 
 /** Admin: the API has no children-list endpoint (BLOCKED BY BACKEND) — say so honestly. */
@@ -63,7 +65,7 @@ function AdminChildrenBlocked() {
  * Specialist: their assigned children (with the parent's name). Admin: blocked (no endpoint).
  */
 export function ChildrenListPage() {
-  const { role } = useRoleArea();
+  const { role, paths } = useRoleArea();
   const query = useChildrenForRole(role);
   const copy = CHILDREN_LIST_COPY[role];
   const canAddChild = role === 'Parent';
@@ -115,14 +117,23 @@ export function ChildrenListPage() {
   } else {
     content = (
       <>
-        <SearchField
-          label={COPY.search}
-          placeholder={COPY.searchPlaceholder}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-        />
+        <div className={styles.toolbar}>
+          <div className={styles.search}>
+            <SearchField
+              label={COPY.search}
+              placeholder={COPY.searchPlaceholder}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+              }}
+            />
+          </div>
+          <span className={styles.count}>
+            <Users aria-hidden="true" />
+            {COPY.count(children.length)}
+          </span>
+          {canAddChild ? addButton : null}
+        </div>
         {visible.length === 0 ? (
           <EmptyState
             icon={<SearchX />}
@@ -133,7 +144,12 @@ export function ChildrenListPage() {
           <ul className={styles.grid} aria-label={COPY.listLabel}>
             {visible.map((child) => (
               <li key={child.id}>
-                <ChildListCard child={child} showParent={!canAddChild} />
+                {/* Same avatar card for every role; staff also see the parent (2026-12-10). */}
+                <ChildAvatarCard
+                  child={child}
+                  to={paths.childProfile(child.id)}
+                  showParent={!canAddChild}
+                />
               </li>
             ))}
           </ul>
@@ -144,19 +160,27 @@ export function ChildrenListPage() {
 
   return (
     <div className={styles.page}>
-      <PageBanner
-        title={copy.title}
-        subtitle={copy.subtitle}
-        aside={<img src={childrenIllustration} alt="" className={styles.bannerArt} />}
-      />
-      <PageHeader
-        headingLevel={2}
-        title="ملفات الأطفال"
-        subtitle="تابع بيانات الأطفال وتقدّمهم في رحلة التعلّم."
-        actions={canAddChild && children.length > 0 ? addButton : undefined}
-      />
-      {lastAddedName ? <Alert tone="success">{COPY.added(lastAddedName)}</Alert> : null}
+      {canAddChild ? (
+        <ParentChildrenBanner title={copy.title} subtitle={copy.subtitle} />
+      ) : (
+        <PageBanner
+          {...(role === 'Specialist' ? { tone: 'mint' as const } : {})}
+          {...(role === 'Teacher' ? { tone: 'sky' as const } : {})}
+          title={copy.title}
+          subtitle={copy.subtitle}
+          aside={<img src={childrenIllustration} alt="" className={styles.bannerArt} />}
+        />
+      )}
       {content}
+      {/* «SweetAlert»-style confirmation after adding a child (client revision 2026-12-10). */}
+      <SuccessDialog
+        isOpen={lastAddedName !== null}
+        title="تمت الإضافة بنجاح"
+        message={lastAddedName ? COPY.added(lastAddedName) : undefined}
+        onClose={() => {
+          setLastAddedName(null);
+        }}
+      />
       {canAddChild ? (
         <ChildFormDialog
           isOpen={isDialogOpen}

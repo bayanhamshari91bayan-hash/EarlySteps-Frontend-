@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
@@ -29,7 +29,9 @@ describe('route guards', () => {
     signInAs('Parent');
     const { router } = renderWithRouter(routes, getAreaPaths('Admin').dashboard);
 
-    expect(await screen.findByText('غير مصرّح لك بالوصول')).toBeInTheDocument();
+    expect(
+      await screen.findByText('غير مصرّح لك بالوصول', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(ROUTE_PATHS.unauthorized);
   });
 
@@ -38,16 +40,22 @@ describe('route guards', () => {
     const { router } = renderWithRouter(routes, ROUTE_PATHS.login);
 
     await screen.findAllByRole('navigation', { name: 'القائمة الرئيسية' });
-    expect(router.state.location.pathname).toBe(getAreaPaths('Specialist').dashboard);
+    await waitFor(
+      () => {
+        expect(router.state.location.pathname).toBe(getAreaPaths('Specialist').dashboard);
+      },
+      { timeout: 5000 },
+    );
   });
 
   it('logs out locally: clears the session and the cache, then shows login', async () => {
     const router = renderAt(ROUTE_PATHS.parentDashboard);
     await screen.findByRole('heading', { level: 1, name: /محمد أحمد/ });
 
-    const [logout] = screen.getAllByRole('button', { name: 'تسجيل الخروج' });
-    if (!logout) throw new Error('logout not found');
-    await userEvent.click(logout);
+    const [account] = screen.getAllByRole('button', { name: /قائمة الحساب/ });
+    if (!account) throw new Error('account menu not found');
+    await userEvent.click(account);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'تسجيل الخروج' }));
 
     expect(await screen.findByRole('heading', { name: 'أهلاً بعودتك!' })).toBeInTheDocument();
     expect(useSessionStore.getState().session).toBeNull();
@@ -86,7 +94,9 @@ describe('session restore after a reload (GET Auth/me)', () => {
     reloadWithToken('mock-token-u-parent');
     const { router } = renderWithRouter(routes, getAreaPaths('Admin').dashboard);
 
-    expect(await screen.findByText('غير مصرّح لك بالوصول')).toBeInTheDocument();
+    expect(
+      await screen.findByText('غير مصرّح لك بالوصول', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(ROUTE_PATHS.unauthorized);
   });
 
@@ -156,8 +166,8 @@ describe('role area routing', () => {
       .getAllByRole('link')
       .map((link) => link.getAttribute('href'));
     const paths = getAreaPaths('Parent');
-    // Client revision 2026-11: the parent reads the child's report again.
-    expect(hrefs).toEqual([paths.dashboard, paths.children, paths.reports, paths.messages]);
+    // Client revision 2026-12-10: no reports tab for the parent.
+    expect(hrefs).toEqual([paths.dashboard, paths.children, paths.messages]);
     expect(within(desktopNav).queryByText('قريباً')).not.toBeInTheDocument();
   });
 
@@ -181,16 +191,24 @@ describe('role area routing', () => {
     },
   );
 
-  it.each(['Teacher', 'Admin'] as const)(
-    'lists no reports in the %s sidebar',
-    async (role) => {
-      renderAt(getAreaPaths(role).dashboard);
-      const [desktopNav] = await screen.findAllByRole('navigation', { name: 'القائمة الرئيسية' });
-      if (!desktopNav) throw new Error('navigation not found');
+  it.each(['Teacher'] as const)('lists no reports in the %s sidebar', async (role) => {
+    renderAt(getAreaPaths(role).dashboard);
+    const [desktopNav] = await screen.findAllByRole('navigation', { name: 'القائمة الرئيسية' });
+    if (!desktopNav) throw new Error('navigation not found');
 
-      expect(within(desktopNav).queryByRole('link', { name: /التقارير/ })).not.toBeInTheDocument();
-    },
-  );
+    expect(within(desktopNav).queryByRole('link', { name: /التقارير/ })).not.toBeInTheDocument();
+  });
+
+  it('lists reports in the Admin sidebar (read-only, client revision 2026-12-10)', async () => {
+    renderAt(getAreaPaths('Admin').dashboard);
+    const [desktopNav] = await screen.findAllByRole('navigation', { name: 'القائمة الرئيسية' });
+    if (!desktopNav) throw new Error('navigation not found');
+
+    expect(within(desktopNav).getByRole('link', { name: 'التقارير' })).toHaveAttribute(
+      'href',
+      getAreaPaths('Admin').reports,
+    );
+  });
 
   it('lists reports in the Specialist sidebar again (latest client request)', async () => {
     renderAt(getAreaPaths('Specialist').dashboard);
@@ -231,19 +249,22 @@ describe('role area routing', () => {
     const [desktopNav] = await screen.findAllByRole('navigation', { name: 'القائمة الرئيسية' });
     if (!desktopNav) throw new Error('navigation not found');
 
-    expect(within(desktopNav).getByRole('link', { name: 'التقارير' })).toHaveAttribute(
-      'href',
-      getAreaPaths('Parent').reports,
-    );
+    // No reports tab in the parent's sidebar (client revision 2026-12-10); the page itself stays.
+    expect(within(desktopNav).queryByRole('link', { name: 'التقارير' })).not.toBeInTheDocument();
     expect(router.state.location.pathname).toBe(getAreaPaths('Parent').reports);
     expect(screen.queryByRole('link', { name: /تقرير جديد|إنشاء تقرير/ })).not.toBeInTheDocument();
   });
 
-  it('offers «تغيير كلمة المرور» next to logout in every area', async () => {
+  it('opens «تغيير كلمة المرور» from the account menu (click the name or avatar)', async () => {
     renderAt(getAreaPaths('Parent').dashboard);
-    const [password] = await screen.findAllByRole('button', { name: 'تغيير كلمة المرور' });
-    if (!password) throw new Error('change-password button not found');
-    await userEvent.click(password);
+    const [account] = await screen.findAllByRole('button', { name: /قائمة الحساب/ });
+    if (!account) throw new Error('account menu not found');
+    expect(account).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(account);
+    expect(account).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: 'تسجيل الخروج' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'تغيير كلمة المرور' }));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
     expect(await screen.findByRole('dialog', { name: 'تغيير كلمة المرور' })).toBeInTheDocument();
   });
@@ -277,9 +298,12 @@ describe('teacher child view (client revision 2026-10)', () => {
   ])('redirects the old teacher %s link to the plan-focused child page', async (_name, path) => {
     const router = renderAt(path);
 
-    expect(await screen.findByRole('region', { name: 'ملاحظات المعلم' })).toBeInTheDocument();
+    // The child file opens on its plan tab (client revision 2026-12-11: plan / notes / answers).
+    expect(await screen.findByRole('tab', { name: 'الخطة التدريبية' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(router.state.location.pathname).toBe(getAreaPaths('Teacher').childProfile(YOUSEF));
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
 });
 

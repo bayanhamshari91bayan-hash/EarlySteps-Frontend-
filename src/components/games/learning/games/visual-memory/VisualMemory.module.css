@@ -1,0 +1,48 @@
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-block-end: 14px solid #92400e;
+  border-radius: var(--radius-card) var(--radius-card) 6px 6px;
+  background: #fde68a;
+  list-style: none;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.spot {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.spotArt {
+  inline-size: clamp(3.5rem, 13vw, 5.5rem);
+  block-size: clamp(3.5rem, 13vw, 5.5rem);
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(4.25rem, 15vw, 6.5rem);
+  block-size: clamp(4.25rem, 15vw, 6.5rem);
+  padding: var(--space-1);
+}
+
+.spotNumber {
+  font-weight: var(--font-weight-black);
+  color: #78350f;
+}
+
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

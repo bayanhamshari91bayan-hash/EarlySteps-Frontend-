@@ -168,4 +168,6 @@ export const DEV_PREVIEW_PATHS = {
   components: '/ui-preview/components',
   forms: '/ui-preview/forms',
   child: '/ui-preview/child',
+  /** Dev-only QA lab for the interactive learning games (never shipped in production). */
+  gamesLab: '/ui-preview/child/games',
 } as const;

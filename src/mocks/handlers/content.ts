@@ -3,6 +3,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import { mockId } from '../db';
 import {
   mockActivities,
+  mockAssessmentGames,
   mockAssessmentQuestionIds,
   mockCategories,
   mockQuestions,
@@ -361,5 +362,52 @@ export const contentHandlers: HttpHandler[] = [
     if (user instanceof Response) return user;
     mockAssessmentQuestionIds.delete(String(params.questionId));
     return HttpResponse.json({ message: 'تمت إزالة السؤال من التقييم المبدئي.' });
+  }),
+  // Backend change 2026-12-09 (EarlyLastCode13-10, migration AddInitialAssessmentGames).
+  http.get(apiUrl('initial-assessment/games'), ({ request }) => {
+    const user = requireRole(request, ADMIN);
+    if (user instanceof Response) return user;
+    const inAssessment = (id: string) =>
+      mockCategories.some((c) => c.id === id && c.isInInitialAssessment && !c.isDeleted);
+    return HttpResponse.json({
+      games: mockAssessmentGames
+        .filter((game) => inAssessment(game.categoryId))
+        .map((game, index) => ({
+          categoryId: game.categoryId,
+          gameSlug: game.slug,
+          order: index + 1,
+        })),
+    });
+  }),
+  http.post(apiUrl('initial-assessment/games'), async ({ request }) => {
+    const user = requireRole(request, ADMIN);
+    if (user instanceof Response) return user;
+    const body = (await request.json()) as { categoryId?: string; gameSlugs?: string[] };
+    const category = mockCategories.find((c) => c.id === body.categoryId);
+    const slugs = body.gameSlugs ?? [];
+    if (
+      !category?.isInInitialAssessment ||
+      slugs.length === 0 ||
+      slugs.some((slug) => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
+    ) {
+      return badRequest('اسم اللعبة غير صالح أو التصنيف غير مضاف إلى التقييم الأولي.');
+    }
+    for (const slug of slugs) {
+      const exists = mockAssessmentGames.some(
+        (game) => game.categoryId === category.id && game.slug === slug,
+      );
+      if (!exists) mockAssessmentGames.push({ categoryId: category.id, slug });
+    }
+    return HttpResponse.json({ message: 'تمت إضافة الألعاب إلى التقييم الأولي بنجاح.' });
+  }),
+  http.delete(apiUrl('initial-assessment/games/:categoryId/:slug'), ({ request, params }) => {
+    const user = requireRole(request, ADMIN);
+    if (user instanceof Response) return user;
+    const index = mockAssessmentGames.findIndex(
+      (game) => game.categoryId === params.categoryId && game.slug === params.slug,
+    );
+    if (index < 0) return notFound('اللعبة غير موجودة ضمن ألعاب التقييم الأولي.');
+    mockAssessmentGames.splice(index, 1);
+    return HttpResponse.json({ message: 'تم حذف اللعبة من التقييم الأولي.' });
   }),
 ];

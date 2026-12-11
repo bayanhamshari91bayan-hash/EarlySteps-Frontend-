@@ -85,3 +85,55 @@
   border-radius: var(--radius-card);
   object-fit: contain;
 }
+
+.answers button {
+  min-block-size: 6rem;
+  overflow-wrap: anywhere;
+  border-radius: 1.4rem;
+}
+.answers button:not([aria-pressed]) {
+  background: linear-gradient(160deg, #fff, #e3f5ff);
+  box-shadow: 0 5px #bcd9eb;
+}
+.answers button:nth-child(4n + 2):not([aria-pressed]),
+.answers button:nth-child(4n + 3):not([aria-pressed]) {
+  background: linear-gradient(160deg, #fff, #fff1cf);
+  box-shadow: 0 5px #ecd8aa;
+}
+.answers button[aria-pressed='true'] {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.answers button:focus-visible {
+  outline: 4px solid #302958;
+  outline-offset: 4px;
+}
+@media (max-width: 360px) {
+  .answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answers button,
+  .answers button:hover {
+    transition: none;
+    transform: none;
+  }
+}
+.journey {
+  position: relative;
+  height: 36px;
+  margin-inline: 12px;
+  border-bottom: 2px dashed #92b6b1;
+}
+.journey svg {
+  position: absolute;
+  bottom: 0;
+  width: min(42px, 10%);
+  transform: translateX(25%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .journey svg {
+    transition: inset-inline-start 0.3s ease-out;
+  }
+}

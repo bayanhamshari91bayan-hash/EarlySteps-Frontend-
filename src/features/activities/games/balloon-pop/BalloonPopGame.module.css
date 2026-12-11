@@ -150,3 +150,23 @@
     animation: none;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .balloon:not(:disabled) {
+    animation: drift 3s ease-in-out infinite;
+  }
+  .balloon:nth-child(even) {
+    animation-delay: -1.5s;
+  }
+  .balloon:focus-visible {
+    animation-play-state: paused;
+  }
+}
+@keyframes drift {
+  50% {
+    translate: 0 -9px;
+  }
+}
+.balloon:not(:disabled):hover,
+.balloon:not(:disabled):focus-visible {
+  animation-play-state: paused;
+}

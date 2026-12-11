@@ -1,0 +1,223 @@
+.tableCard {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.table th {
+  padding: var(--space-3) var(--space-4);
+  background: color-mix(in srgb, var(--tone-soft, var(--color-primary-soft)) 60%, white);
+  color: var(--tone, var(--color-primary-strong));
+  font-weight: var(--font-weight-extrabold);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  transition: background-color var(--duration-fast) ease;
+}
+
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--tone-soft, var(--color-primary-soft)) 35%, white);
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.fileIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--tone-soft, var(--color-primary-soft));
+  color: var(--tone, var(--color-primary-strong));
+}
+
+.fileIcon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.fileText {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.fileName {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-extrabold);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileName:hover {
+  color: var(--tone, var(--color-primary-strong));
+  text-decoration: underline;
+}
+
+.childName {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.dateCell {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.date svg {
+  flex-shrink: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.authorCell {
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.downloadCell {
+  white-space: nowrap;
+}
+
+.download {
+  background: var(--tone-soft, var(--color-primary-soft));
+  color: var(--tone, var(--color-primary-strong));
+}
+
+.actionsCell {
+  inline-size: 1%;
+  white-space: nowrap;
+}
+
+.actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.iconLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 1px solid var(--tone, var(--color-primary));
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--tone, var(--color-primary-strong));
+}
+
+.iconLink:hover {
+  background: var(--tone-soft, var(--color-primary-soft));
+}
+
+.iconLink:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.iconLink svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.deleteButton {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+}
+
+/* Phones: each row becomes a small card. */
+@media (max-width: 40rem) {
+  .tableCard {
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table,
+  .table tbody {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table .fileCell {
+    flex: 1 1 100%;
+  }
+
+  .table .actionsCell {
+    inline-size: auto;
+    margin-inline-start: auto;
+  }
+
+  .table .fileCell {
+    padding-block-end: var(--space-2);
+    border-block-end: 1px solid var(--color-border);
+  }
+}

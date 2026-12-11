@@ -30,11 +30,13 @@ export const planActivityDtoSchema = z.looseObject({
   isCompleted: z.boolean().nullish(),
   completedAt: z.string().nullish(),
   /**
-   * The activity's `slug` (saved by the Admin, `POST/PUT Admin/activities/{type}` `Slug`). NOT sent
-   * by the live Training Plan endpoints yet (verified 2026-10-15) — requested from the backend;
+   * The activity's `slug` (saved by the Admin, `POST/PUT Admin/activities/{type}` `Slug`). Sent by the
+   * Training Plan endpoints since the backend change of 2026-12-11 (needs publish);
    * read when present so a game opens its dedicated engine (`components/games`).
    */
   slug: z.string().nullish(),
+  /** The activity's category (child list, backend 2026-12-11). */
+  categoryName: z.string().nullish(),
 });
 
 export interface PlanActivity {
@@ -54,6 +56,8 @@ export interface PlanActivity {
   wrongAnswers: number | null;
   /** Game template key (`letter-hunt`, …) when the server sends the activity slug. */
   slug: string | null;
+  /** The activity's category, when the server sends it (child list, backend 2026-12-11). */
+  categoryName?: string | null;
 }
 
 export function mapPlanActivity(dto: z.infer<typeof planActivityDtoSchema>): PlanActivity {
@@ -72,6 +76,7 @@ export function mapPlanActivity(dto: z.infer<typeof planActivityDtoSchema>): Pla
     correctAnswers: dto.correctAnswers ?? null,
     wrongAnswers: dto.wrongAnswers ?? null,
     slug: dto.slug ?? null,
+    categoryName: dto.categoryName ?? null,
   };
 }
 

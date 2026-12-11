@@ -1,0 +1,93 @@
+EARLY STEPS | Game redesign
+7 December 2026
+
+Open http://127.0.0.1:5199/parent/games in the local mock demo after signing in as the fictional Parent. The free-play shelf offers five boards and an age selector. Assigned games still use the registered child's age and the existing plan routes. The development catalogue and its manual selector are demo features.
+
+What changed
+The five illustrated settings share an animated fox with different costumes. The new World component provides scenery, optional effects, particles, native fullscreen where available and reduced-motion handling. Existing artwork and emoji remain in some activities. Games share environments and interaction components. Some retain their original core rules.
+
+Memory pairs has illustrated card backs and pair progress. Sorting uses baskets and tracks placed objects. Balloon catching can be paused without affecting scores. Children can drag cargo to a specific train carriage, swipe through the maze and see their path. Touch, mouse and keyboard alternatives remain available.
+
+The eleven practice games use the new environments. Word reading, listening, missing numbers and pattern activities accept dragged choices. Word and sentence building accept dragged pieces. Story panels can be reordered directly or with arrows. The memory, colour, balloon and visual search games retain their original mechanics with updated presentation.
+
+The five question templates accept drag or tap through the existing selection callbacks. An optional bridge game connects identical labels from the assigned activity and scales from two to five pairs. It never sends generated matches as assessment answers. The assessment runner, production permissions, API payloads and database schema were unchanged by this redesign.
+
+Browser checks
+Playwright with Chrome subsequently enabled browser testing. All eleven practice players were opened at 320, 768 and 1280 CSS pixels. The five standalone boards were exercised at all three difficulties and the five question templates were mounted with test data at the same widths. No horizontal page overflow was measured. Checks included emulated touch drops into train carriages and all five question templates, drawing a matching bridge, mouse dragging, keyboard card flipping and reduced motion. These were representative interactions, not exhaustive playthroughs. Physical devices, installed Arabic speech output and authenticated production writes remain unverified.
+
+Main implementation files
+src/components/games/shared/World.tsx, World.css, gameAudio.ts, useCarry.ts, Connections.tsx and Connections.test.tsx
+src/components/games/shared/Adventure.tsx, GameStage.tsx and GameOptionCard.tsx
+src/components/games/spot-it/SpotIt.tsx
+src/components/games/real/ session, board components, styles and tests
+src/components/players/PlayerBanner.tsx and PlayerShell.module.css
+src/features/activities/pages/ catalogue and game players
+src/features/activities/components/PlanGameRun.tsx
+src/features/activities/games/ practice boards and styles
+docs/game-library.png shows the actual demo shelf.
+
+Final verification
+The production build and TypeScript checks passed. Vite warned about bundle size and dependency annotations. ESLint passed, including a follow-up check of the final changed files. All 594 tests across 94 files passed on Node 20.17.0. Earlier runs encountered a specialist page timeout and an intermittent Parent reports redirect. The HTTP interceptor and its tests now cover a delayed 401 arriving after a different user signs in. This prevents the old response from clearing the newer session while preserving rejection of invalid current credentials. No server permissions changed.
+
+Chrome also confirmed fullscreen, pausing balloons, completing a round by touch and restarting with zero progress. The maze highlights visited cells. Optional effects now include a completion sound on standalone boards. No physical-device or live API verification was performed.
+
+Earlier implementation notes follow. The browser results above supersede the earlier browser limitation.
+
+EARLY STEPS | Interactive learning implementation
+6 December 2026
+
+Demo
+Open http://127.0.0.1:5199/ while the local mock server is running. Use the fictional Parent account in src/mocks/README.md. Open a child with assigned activities, choose a question-backed game and scroll to تحدّي الذاكرة الإضافي. The mock server is for demonstration only. Normal development uses the public API settings copied by the existing setup script into the ignored .env file.
+
+Content inventory
+Production categories, activity titles and assessment membership come from the server. No authenticated export was available to enumerate the current categories, subcategories or age assignments. The supplied admin fixtures include الحروف والقراءة, الأرقام والحساب and الذاكرة والتسلسل. The prototype has seven skill labels. The following mapping describes compatible mechanics, not a fixed production assignment.
+
+Reading      Letter hunt, word recognition and ordered letters
+Math         Number match and ordered numbers
+Memory       Memory pairs, sequence train and the new recall challenge
+Writing      Ordering letters or words supplied by an author
+Logic        Sorting, sequencing and learning maze
+Listening    Local Arabic spoken directions where installed
+Attention    Target catch, visual search and multi-target selection
+
+The existing development catalogue also includes word reading, missing numbers, sentence building, pattern logic, colour memory, listening choices, balloon popping, scrambled words, story ordering, matching and visual search. These prototype activities remain development-only. Reading comprehension and arithmetic require appropriate authored content. No generated question bank or clinical thresholds were added.
+
+New play features
+Guide draws a star companion and offers optional local Arabic instructions, stop and a text fallback. It reads directions only to avoid reading test answers or cues. Participation stars reflect progress. Trail lets a child move a selected item earlier or undo the last choice. It preserves option IDs and uses the existing image resolver. Assessment cards have larger touch targets, focus indicators and a narrow-screen layout.
+
+Recall uses distinct nonempty option labels from the assigned game. It appears when at least two labels exist. Ages 2–3 match one visible target, 4–5 remember two, 6–7 remember three and 8–10 remember five, capped by available labels. Unknown age uses the simplest version. Children can review the sequence, retry and replay without a countdown. Feedback refers only to the generated order. This optional exercise never submits an answer.
+
+The five existing standalone boards retain their configured age bands through age 4, ages 5–7 and ages 8+. Their summary now includes elapsed seconds and a local-only notice. When a standalone slug also has assigned questions, a separate button opens those questions for submission. Authors can reuse SingleChoice, MultiSelect and Sequence without a new route. Unsupported questions retain existing handling.
+
+Initial assessment
+The existing initial-assessment categories, start, answer and complete calls remain authoritative. A synchronous in-flight guard supplements disabled controls and releases on failure. No correctness hints, new scores or changes to eligibility were introduced. Server enforcement remains necessary across devices, refreshes and ambiguous network failures.
+
+Training plan
+GET TrainingPlan/children/{childId}/activities/{activityId} supplies assigned content. POST TrainingPlan/children/{childId}/activities/{planActivityId}/submit receives the existing answers array with questionId and selectedOptionId, selectedOptionIds or orderedOptionIds. The parent plays. Teacher review, specialist assignment and reporting, admin authoring and role checks continue through the existing screens. Completed game practice remains separate from the recorded attempt.
+
+Backend gaps
+The supplied child-facing contract hides answer keys and lacks per-answer explanations, a standalone session submission format, elapsed-time fields and an explicit specialist difficulty override in the plan player DTO. These require documented server support. Only server-returned results are treated as saved. Local play time is not a clinical measure. No database, authentication or API contract changes were made.
+
+Changed files relative to the project root
+src/components/games/shared/Adventure.tsx, Adventure.module.css and Adventure.test.tsx are new.
+src/components/games/shared/GameStage.tsx
+src/components/games/real/RealGameSession.tsx
+src/features/assessments/components/AssessmentQuestionRunner.tsx and AssessmentQuestionRunner.module.css
+src/features/activities/pages/PlanActivityPlayerPage.tsx and PlanGamePlayer.test.tsx
+src/app/router/routes.tsx adds a loading indicator during lazy route initialization.
+src/app/router/areaRoutes.test.tsx and src/test/setup.ts allow asynchronous routes to finish before asserting the same destinations.
+docs/GAME_IMPLEMENTATION.txt is this report.
+
+Verification boundaries
+Tests use mocked HTTP. No live child record was read or changed. Live scoring, cross-role visibility, the production catalogue and once-only enforcement across devices remain unverified. RTL markup, wrapping, keyboard buttons and reduced-motion styling were implemented. Automatic approval review blocked the headless Chrome command under execution policy. Actual device layouts and installed Arabic voices were not visually or audibly verified. The source tree was reviewed selectively around the players, routes, contracts, fixtures and tests. No exhaustive audit of every source file or manual playthrough of every category was performed.
+
+Build
+npm run build passed TypeScript and Vite production bundling. Vite reported large chunks and dependency annotation warnings. npm run lint passed.
+
+Automated gameplay and integration checks
+The final run on the repository's pinned Node 20.17.0 passed 586 tests across 92 files. New tests cover recall at every integer age from 2 through 10, incorrect attempts, completion, sequence movement, missing speech and opening assigned questions from a standalone game. Existing suites exercise assessment, training submissions, replay and role access with mocked HTTP. One intermediate Parent reports routing test reached login unexpectedly. All 30 route tests passed separately and the final full suite passed. Node 24.11 produced multipart and browser storage test failures. Use the pinned runtime for reproduction.
+
+Local startup
+Vite served the demo, game module and mock worker over HTTP. To reproduce in PowerShell set $env:VITE_USE_MOCKS='true' and $env:VITE_API_BASE_URL='https://api.test/api/' in a dedicated terminal, then run npm run dev -- --port 5199. Use fictional accounts only.
+
+

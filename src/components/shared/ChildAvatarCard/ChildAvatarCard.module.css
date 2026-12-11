@@ -1,0 +1,152 @@
+.card {
+  --child-tone: #1d4ed8;
+  --child-soft: #e0edff;
+  --child-blob: rgb(147 197 253 / 0.28);
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  block-size: 100%;
+  padding: var(--space-5);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.card[data-gender='girl'] {
+  --child-tone: #be185d;
+  --child-soft: #fde4ef;
+  --child-blob: rgb(244 164 199 / 0.25);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-3px);
+}
+
+/* Soft decorative shapes on the inline-end side (left in RTL), as in the client's mock-up. */
+.blob {
+  position: absolute;
+  inset-block-start: 1.5rem;
+  inset-inline-end: -2.5rem;
+  z-index: -1;
+  inline-size: 7rem;
+  block-size: 9rem;
+  border-radius: 60% 40% 55% 45%;
+  background: var(--child-blob);
+  transform: rotate(-25deg);
+}
+
+.dot {
+  position: absolute;
+  inset-block-start: 6.5rem;
+  inset-inline-end: 4.5rem;
+  z-index: -1;
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  border-radius: 50%;
+  background: var(--child-blob);
+}
+
+.avatar {
+  inline-size: 6.5rem;
+  block-size: 6.5rem;
+  background: var(--child-soft);
+  color: var(--child-tone);
+  font-size: var(--font-size-3xl);
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.chip svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--tone, var(--color-violet));
+}
+
+.symbol {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+}
+
+.chip[data-tone='gender'] {
+  background: var(--child-soft);
+  color: var(--child-tone);
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  align-self: stretch;
+  min-block-size: var(--tap-target-min);
+  margin-block-start: auto;
+  border-radius: var(--radius-pill);
+  /* The area's own colour: violet for the Parent, teal for the Specialist, … */
+  background: var(--tone-soft, #ede7fe);
+  color: var(--tone, #4c2fa8);
+  font-weight: var(--font-weight-extrabold);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.open svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.open:hover {
+  background: color-mix(in srgb, var(--tone, #4c2fa8) 18%, var(--tone-soft, #ede7fe));
+}
+
+.open:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}

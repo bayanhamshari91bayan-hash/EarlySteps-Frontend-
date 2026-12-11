@@ -33,7 +33,7 @@ export function ParentStatsGrid({ stats, onRetry }: ParentStatsGridProps) {
             label="أنشطة الخطط التدريبية"
             value={display(stats.planActivities)}
             icon={ListChecks}
-            tone="warning"
+            tone="violet"
           />
         </li>
       </ul>

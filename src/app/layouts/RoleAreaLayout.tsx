@@ -1,10 +1,19 @@
 import { getNavigation } from '@/app/layouts/areaNavigation';
-import { AccountActions } from '@/app/layouts/AccountActions';
-import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { UserMenu } from '@/app/layouts/UserMenu';
+import { DashboardLayout, type DashboardTone } from '@/components/layout/DashboardLayout';
 import { ROLE_LABELS } from '@/constants/roleLabels';
 import { useUnreadMessagesCount } from '@/hooks/api/useUnreadMessagesCount';
 import { useSession } from '@/services/session';
 import type { UserRole } from '@/types/roles';
+
+/** Each role area keeps its own accent; the Super Admin shares the Admin tone. */
+const ROLE_TONES: Record<UserRole, DashboardTone> = {
+  SuperAdmin: 'admin',
+  Admin: 'admin',
+  Specialist: 'specialist',
+  Teacher: 'teacher',
+  Parent: 'parent',
+};
 
 export interface RoleAreaLayoutProps {
   role: UserRole;
@@ -16,16 +25,23 @@ export interface RoleAreaLayoutProps {
  */
 export function RoleAreaLayout({ role }: RoleAreaLayoutProps) {
   const session = useSession();
-  // The Super Admin area has no messages screen.
-  const unreadMessages = useUnreadMessagesCount(role !== 'SuperAdmin');
+  // The Super Admin and Admin areas have no messages entry (Admin: client revision 2026-12-10).
+  const unreadMessages = useUnreadMessagesCount(role !== 'SuperAdmin' && role !== 'Admin');
   // Client revisions 2026-10: no notifications icon in any area (the backend has no
   // notifications API); the Parent area also has no logo.
+  const name = session?.user.name ?? '';
+  const roleLabel = ROLE_LABELS[role];
   return (
     <DashboardLayout
       navItems={getNavigation(role, unreadMessages)}
-      user={{ name: session?.user.name ?? '', roleLabel: ROLE_LABELS[role] }}
+      // No sidebar user card for any role: the name is in the top-bar account menu
+      // (client revision 2026-12-10).
       showBrand={role !== 'Parent'}
-      sidebarFooter={<AccountActions />}
+      tone={ROLE_TONES[role]}
+      // Client revision 2026-12-10: «تغيير كلمة المرور» and logout live in the account menu
+      // (click the name or avatar in the top bar), for every role.
+      accountMenu={<UserMenu name={name} roleLabel={roleLabel} />}
+      accountMenuCompact={<UserMenu name={name} roleLabel={roleLabel} compact />}
     />
   );
 }

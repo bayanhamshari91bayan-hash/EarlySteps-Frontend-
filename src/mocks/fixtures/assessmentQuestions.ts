@@ -140,6 +140,24 @@ export interface MockAssessmentSection {
   id: string;
   name: string;
   questions: readonly MockQuestion[];
+  /** Ready game / test slugs of the category, in order. */
+  games: readonly string[];
+}
+
+export interface MockGameResult {
+  score: number;
+  correctCount: number | null;
+  totalCount: number | null;
+  durationSeconds: number | null;
+  /** 2026-12-11: `[{ prompt, childAnswer, correctAnswer, isCorrect }]`. */
+  answers: MockGameAnswer[];
+}
+
+export interface MockGameAnswer {
+  prompt: string;
+  childAnswer: string | null;
+  correctAnswer: string | null;
+  isCorrect: boolean | null;
 }
 
 export interface MockAssessmentSession {
@@ -149,8 +167,12 @@ export interface MockAssessmentSession {
   questions: MockQuestion[];
   /** questionId → the option ids the child chose (in order) and the server's verdict. */
   answers: Map<string, { optionIds: string[]; isCorrect: boolean }>;
+  /** `categoryId/slug` → the game's result. */
+  gameResults: Map<string, MockGameResult>;
   completed: boolean;
 }
+
+export const gameKey = (categoryId: string, slug: string) => `${categoryId}/${slug}`;
 
 /** Scoring verified live 2026-10-14 (initial assessment and plan submit). */
 export function isMockAnswerCorrect(question: MockQuestion, optionIds: readonly string[]): boolean {
@@ -184,9 +206,56 @@ function seedCompletedAssessment(): MockAssessmentSession {
   return {
     id: SEEDED_SESSION_ID,
     childId: YOUSEF,
-    sections: [{ id: MOCK_CATEGORY_IDS.reading, name: 'الحروف والقراءة', questions: reading }],
+    sections: [
+      {
+        id: MOCK_CATEGORY_IDS.reading,
+        name: 'الحروف والقراءة',
+        questions: reading,
+        games: ['letters-test-2', 'letter-tracing'],
+      },
+    ],
     questions: [...reading],
     answers,
+    // A test with its answers and a game with its end figures (2026-12-11); the overall stays 50 %.
+    gameResults: new Map<string, MockGameResult>([
+      [
+        `${MOCK_CATEGORY_IDS.reading}/letters-test-2`,
+        {
+          score: 100 / 3,
+          correctCount: 1,
+          totalCount: 3,
+          durationSeconds: 41,
+          answers: [
+            {
+              prompt: 'ما الحرف الأول في كلمة «بيت»؟',
+              childAnswer: 'ب',
+              correctAnswer: 'ب',
+              isCorrect: true,
+            },
+            { prompt: 'اختر الحرف «س»', childAnswer: 'ش', correctAnswer: 'س', isCorrect: false },
+            {
+              prompt: 'رتّب حروف «قلم»',
+              childAnswer: 'ل، ق، م',
+              correctAnswer: 'ق، ل، م',
+              isCorrect: false,
+            },
+          ],
+        },
+      ],
+      [
+        `${MOCK_CATEGORY_IDS.reading}/letter-tracing`,
+        {
+          score: 200 / 3,
+          correctCount: null,
+          totalCount: null,
+          durationSeconds: 75,
+          answers: [
+            { prompt: 'الحروف المكتملة', childAnswer: '4', correctAnswer: null, isCorrect: null },
+            { prompt: 'دقة التتبّع', childAnswer: '67٪', correctAnswer: null, isCorrect: null },
+          ],
+        },
+      ],
+    ]),
     completed: true,
   };
 }

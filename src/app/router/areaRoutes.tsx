@@ -112,8 +112,9 @@ const adminOnlyPages: RouteObject[] = [
     lazy: async () => ({ Component: (await loadContent()).CategoryActivitiesPage }),
   },
   {
+    // Client revision 2026-12-09: no page listing every activity; content starts at the categories.
     path: ADMIN_SEGMENTS.activities,
-    lazy: async () => ({ Component: (await loadContent()).ActivitiesPage }),
+    element: <Navigate to={ADMIN_PATHS.categories} replace />,
   },
   {
     path: ADMIN_SEGMENTS.activityDetail,

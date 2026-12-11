@@ -162,3 +162,53 @@ mock field is marked as a requested backend field; production never uses mock da
   played again, never submitted (no 409), the saved result unchanged.
 - **Admin:** «قوالب الألعاب» and «نوع اللعبة» offer only the five real games (visual cards);
   editing an activity with a legacy slug keeps it as an extra «قالب سابق» card.
+
+## 10. REDESIGN 2026-12 — the 35 interactive learning games
+
+Catalogue with objective, mechanic, place and levels: `docs/LEARNING_GAMES.md`.
+
+### Architecture
+
+| Path (`src/components/games/learning/`) | Role |
+| --- | --- |
+| `types.ts`, `registry.ts` | 35 slugs, Arabic metadata, levels; `resolveLearningGame`, `fixedLevel`, `levelForAge`, `supportedLevel`, `levelFor` |
+| `LearningGameBoard.tsx` | `slug → lazy(game)`: one chunk per game |
+| `LearningGameSession.tsx` | Start screen → game → end screen (figures + play time + "not saved" notice) |
+| `kit/` | `GameFrame` (place, instruction, Arabic audio, mute/volume, round dots, help in training only, live feedback), `useDragDrop` (pointer drag + tap + keyboard), `ConnectBoard`, `TracingBoard` + `strokes.ts`, `ColoringBoard` + `canvas.ts`, `WritingBoard`, `SequenceBoard`, `art.tsx` (~80 SVG illustrations) |
+| `content/` | 28 letters with hand-authored writing paths, picture words, positions, stories, sentences, reading missions, digits |
+| `games/<slug>/` | One folder per game: component, pure logic (`*.ts`, unit-tested), CSS module |
+
+### Routing
+
+`PlanActivityPlayerPage` checks `resolveLearningGame(activity.slug)` first (then the real games,
+then the legacy templates). `slug` may carry a suffix: `robot-path`, `robot-path-2`,
+`robot-path-hard`, `robot-path-hard-2`; the longest registered slug wins.
+
+### Levels and modes
+
+- `levelFor(game, slug, age)`: Admin-fixed level in the slug, otherwise ≤5 easy, 6–7 medium,
+  8+ hard; clamped to `game.levels` (e.g. fraction pizza starts at medium).
+- Levels change content **and** mechanics, e.g. tracing tolerance and guides; puzzle rotation in
+  shape builder; flips in shape rotation; obstacles and a star in robot path; rule switches and
+  two-part rules in traffic controller; reverse order in word echo; minute steps (30 → 5) on the clock.
+- `mode: 'training' | 'assessment'`. Assessment hides help, never reveals the answer, records the
+  first answer and moves on. The plan player uses training today; assessment is wired for the
+  initial assessment once the backend can store it (`BACKEND_REQUIRED_CHANGES.md` §3).
+
+### Results
+
+Each game calls `onComplete(figures)`. The session shows them with the play time and says plainly
+that they are not saved. No local storage, no submit with invented answers.
+
+### Accessibility
+
+Targets ≥ 56 px (`--tap-target-child`); every drag has a tap-then-tap and keyboard alternative;
+feedback in a polite live region with a symbol (✔ ↺ ℹ), never colour alone; Arabic speech with mute
+and volume, and written fallback when the device has no Arabic voice; `prefers-reduced-motion`
+respected; no timers that pressure the child (memory games are child-paced).
+
+### QA
+
+`npm run dev` with mock mode, then `/ui-preview/child/games` (dev only): every game at every level,
+training or assessment. Tests: `learning/__tests__/` (registry, logic, and a smoke test that opens
+all 35 games at every supported level in both modes).

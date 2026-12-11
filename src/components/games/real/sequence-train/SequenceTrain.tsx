@@ -1,3 +1,4 @@
+import { useCarry } from '@/components/games/shared/useCarry';
 import { ArrowLeft, RotateCcw, Undo2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
@@ -62,8 +63,8 @@ export function SequenceTrain({ level, onComplete, random }: EngineProps<Sequenc
     setMessage('الترتيب غير صحيح بعد، اضغط عربة لإخراج بطاقتها وجرّب من جديد.');
   };
 
-  const place = (card: Card) => {
-    const empty = wagons.indexOf(null);
+  const place = (card: Card, empty = wagons.indexOf(null)) => {
+    if (wagons[empty] !== null) return;
     if (empty < 0 || wagons.includes(card.key)) return;
     const next = wagons.map((key, index) => (index === empty ? card.key : key));
     setWagons(next);
@@ -98,21 +99,50 @@ export function SequenceTrain({ level, onComplete, random }: EngineProps<Sequenc
     setMessage('مرحلة جديدة! حمّل القطار بالترتيب.');
   };
 
+  const carry = useCarry((from, to) => {
+    const card = cards.find((c) => c.key === from);
+    if (card && !isStageDone) place(card, Number(to));
+  });
   if (!stage) return null;
   const byKey = new Map(cards.map((card) => [card.key, card]));
 
   return (
-    <div className={styles.game}>
+    <div {...carry} className={styles.game}>
       <p className={styles.stage}>
         {`المرحلة ${(stageIndex + 1).toString()} من ${level.stages.length.toString()}`}
       </p>
+      <progress
+        aria-label="رحلة القطار"
+        value={stageIndex + loaded / Math.max(1, wagons.length)}
+        max={level.stages.length}
+      />
+      <p>اسحب البطاقة إلى عربة فارغة أو المسها</p>
       <p className={styles.prompt}>{stage.prompt}</p>
       <p className={styles.status} role="status">
         {message}
       </p>
       <ol className={styles.train} aria-label="عربات القطار">
         <li className={styles.engine} aria-hidden="true">
-          🚂
+          <svg width="60" height="70" viewBox="0 0 84 88">
+            <path d="M53 38V20H65V38" stroke="#583451" strokeWidth="5" />
+            <circle cx="60" cy="10" r="7" fill="white" />
+            <rect x="6" y="17" width="37" height="48" rx="6" fill="#146b83" />
+            <rect x="2" y="12" width="45" height="9" rx="4" fill="#ea6743" />
+            <rect x="14" y="26" width="20" height="20" rx="4" fill="#baf7ff" />
+            <rect x="39" y="38" width="37" height="28" rx="9" fill="#ef7341" />
+            <path d="M4 65H80" stroke="#583451" strokeWidth="7" />
+            {[20, 58].map((x) => (
+              <circle
+                key={x}
+                cx={x}
+                cy="72"
+                r="10"
+                fill="#ffcf53"
+                stroke="#493555"
+                strokeWidth="6"
+              />
+            ))}
+          </svg>
         </li>
         {wagons.map((key, index) => {
           const card = key ? byKey.get(key) : undefined;
@@ -120,6 +150,7 @@ export function SequenceTrain({ level, onComplete, random }: EngineProps<Sequenc
             <li key={`wagon-${index.toString()}`}>
               <button
                 type="button"
+                data-dock={index}
                 className={cx(styles.wagon, card && styles.full, isStageDone && styles.done)}
                 disabled={!card || isStageDone}
                 aria-label={
@@ -160,6 +191,7 @@ export function SequenceTrain({ level, onComplete, random }: EngineProps<Sequenc
                 <li key={card.key}>
                   <button
                     type="button"
+                    data-piece={card.key}
                     className={cx(styles.card, isLoaded && styles.loaded)}
                     disabled={isLoaded}
                     aria-label={isLoaded ? `${card.visual.label} — في القطار` : card.visual.label}

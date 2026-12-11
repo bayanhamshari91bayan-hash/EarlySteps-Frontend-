@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ActivityType } from '@/services/api/activityType';
 import { queryKeys } from '@/services/api/queryKeys';
 
 import {
@@ -11,6 +10,7 @@ import {
   fetchSpecialistPlan,
   fetchTeachers,
   removeActivity,
+  type GameTemplatePick,
 } from './trainingPlansApi';
 
 const TEACHERS_KEY = [...queryKeys.trainingPlans.all, 'teachers'] as const;
@@ -42,10 +42,11 @@ export function useSpecialistPlan(childId: string, enabled: boolean) {
   });
 }
 
-export function useAvailableActivities(childId: string, type: ActivityType, enabled: boolean) {
+/** Every activity of the site for this child (tests and games together, 2026-12-11). */
+export function useAvailableActivities(childId: string, enabled: boolean) {
   return useQuery({
-    queryKey: queryKeys.trainingPlans.available(childId, type),
-    queryFn: () => fetchAvailableActivities(childId, type),
+    queryKey: queryKeys.trainingPlans.available(childId, 'all'),
+    queryFn: () => fetchAvailableActivities(childId),
     enabled,
   });
 }
@@ -68,7 +69,7 @@ function useInvalidateChildPlan(childId: string) {
 export function useAssignActivityMutation(childId: string) {
   const invalidate = useInvalidateChildPlan(childId);
   return useMutation({
-    mutationFn: (activityId: string) => assignActivity(childId, activityId),
+    mutationFn: (pick: string | GameTemplatePick) => assignActivity(childId, pick),
     onSuccess: invalidate,
   });
 }

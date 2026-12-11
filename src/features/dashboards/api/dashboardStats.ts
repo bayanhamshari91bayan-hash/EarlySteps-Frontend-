@@ -2,11 +2,15 @@ import {
   Activity,
   BarChart3,
   BriefcaseMedical,
+  CircleCheckBig,
+  CircleDashed,
   FileText,
   FolderTree,
   GraduationCap,
+  Hourglass,
   NotebookPen,
   Target,
+  TrendingUp,
   UserRound,
   Users,
   type LucideIcon,
@@ -20,14 +24,18 @@ interface StatDisplay {
   label: string;
   icon: LucideIcon;
   tone: StatCardTone;
+  unit?: string;
 }
 
 /**
  * Known dashboard fields → display. VERIFIED LIVE (2026-10-06):
  * - Admin: `إجمالي المستخدمين`, `إجمالي التقارير`, `إجمالي الانشطة`, `إجمالي الفئات`, `عدد الأطفال`
- * - Specialist: `عددالأطفال الكلي`, `عددالتقارير` (sic, no space)
+ * - Specialist: `عددالأطفال الكلي`, `عددالتقارير` (sic, no space); 2026-12-10 adds
+ *   `childrenActivePlan`, `childrenCompletedPlan` (BACKEND_REQUESTS §19)
  * - SuperAdmin: `totalUsers`, `totalReports`, `totalActivities` (+ `usersByRole[]`, read by `useUsersByRole`)
- * Teacher: not verified (no teacher demo account). Other English keys stay as a fallback.
+ * - Teacher: `إجمالي الاطفال`, `إجمالي الملاحظات` (backend source); 2026-12-10 adds
+ *   `childrenWithoutPlan`, `childrenActivePlan`, `childrenCompletedPlan` and `averagePlanProgress` (BACKEND_REQUESTS §21).
+ * Other English keys stay as a fallback.
  */
 const KNOWN_STATS: Readonly<Record<string, StatDisplay>> = {
   'إجمالي المستخدمين': { label: 'إجمالي المستخدمين', icon: UserRound, tone: 'primary' },
@@ -35,7 +43,7 @@ const KNOWN_STATS: Readonly<Record<string, StatDisplay>> = {
   'إجمالي التقارير': { label: 'إجمالي التقارير', icon: FileText, tone: 'violet' },
   'إجمالي الانشطة': { label: 'إجمالي الأنشطة', icon: Activity, tone: 'warning' },
   'إجمالي الفئات': { label: 'إجمالي الفئات', icon: FolderTree, tone: 'primary' },
-  'عددالأطفال الكلي': { label: 'الأطفال المتابَعون', icon: Users, tone: 'success' },
+  'عددالأطفال الكلي': { label: 'المُسنَدون من الإدارة', icon: Users, tone: 'success' },
   عددالتقارير: { label: 'التقارير', icon: FileText, tone: 'violet' },
   totalUsers: { label: 'إجمالي المستخدمين', icon: UserRound, tone: 'primary' },
   totalParents: { label: 'أولياء الأمور', icon: UserRound, tone: 'success' },
@@ -49,6 +57,19 @@ const KNOWN_STATS: Readonly<Record<string, StatDisplay>> = {
   totalActivities: { label: 'الأنشطة', icon: Activity, tone: 'warning' },
   totalNotes: { label: 'الملاحظات', icon: NotebookPen, tone: 'primary' },
   activeTrainingPlans: { label: 'خطط تدريبية نشطة', icon: Target, tone: 'violet' },
+  // Specialist plan status (backend 2026-12-10): every assigned child is in exactly one.
+  childrenWithoutPlan: { label: 'بلا خطة تدريبية', icon: CircleDashed, tone: 'danger' },
+  childrenActivePlan: { label: 'الخطة قيد التنفيذ', icon: Hourglass, tone: 'warning' },
+  childrenCompletedPlan: { label: 'أنهوا الخطة', icon: CircleCheckBig, tone: 'success' },
+  // Teacher (backend 2026-12-10).
+  'إجمالي الاطفال': { label: 'أطفالي', icon: Users, tone: 'success' },
+  'إجمالي الملاحظات': { label: 'الملاحظات', icon: NotebookPen, tone: 'primary' },
+  averagePlanProgress: {
+    label: 'متوسط إنجاز الخطط',
+    icon: TrendingUp,
+    tone: 'primary',
+    unit: '%',
+  },
 };
 
 /** Report counts — hidden on the Teacher and Specialist dashboards (client revision 2026-10). */
@@ -82,6 +103,7 @@ export function toDashboardStats(data: unknown): DashboardStat[] {
       value,
       icon: known?.icon ?? BarChart3,
       tone: known?.tone ?? FALLBACK_TONES[stats.length % FALLBACK_TONES.length] ?? 'primary',
+      unit: known?.unit,
     });
   }
   return stats;

@@ -29,20 +29,25 @@ function renderNotes(childId = YOUSEF) {
   );
 }
 
+/** The file is three tabs (client revision 2026-12-11). */
+async function openTab(name: string) {
+  await userEvent.click(await screen.findByRole('tab', { name }));
+}
+
 async function addNote(text: string) {
   await userEvent.type(screen.getByLabelText(/ملاحظة جديدة/), text);
   await userEvent.click(screen.getByRole('button', { name: 'حفظ الملاحظة' }));
 }
 
 describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 2026-11)', () => {
-  it('shows the child, the plan progress, stat cards, the activities and the notes — no tabs', async () => {
+  it('shows the child, the plan progress and the activities, with notes and answers in tabs', async () => {
     renderNotes();
 
     expect(await screen.findByRole('heading', { level: 1, name: 'يوسف' })).toBeInTheDocument();
     // 1. Child information from GET Teacher/children, as header facts.
     const facts = screen.getByRole('list', { name: 'بيانات الطفل' });
     expect(within(facts).getByText('العمر: 7 سنوات')).toBeInTheDocument();
-    expect(within(facts).getByText('الجنس: ولد')).toBeInTheDocument();
+    expect(within(facts).getByText('ولد')).toBeInTheDocument();
     expect(within(facts).getByText('ولي الأمر: محمد أحمد')).toBeInTheDocument();
     // The teacher is named in the header (the signed-in teacher follows this child).
     expect(within(facts).getByText(/^المعلم: /)).toBeInTheDocument();
@@ -53,10 +58,7 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
     // Ring with the %, «X من Y نشاطاً مكتمل» and figure chips.
     expect(
       await screen.findByRole('progressbar', { name: 'تقدّم الخطة التدريبية' }),
-    ).toHaveAttribute(
-      'aria-valuenow',
-      '50',
-    );
+    ).toHaveAttribute('aria-valuenow', '50');
     expect(screen.getByText('1 من 2 نشاطاً مكتمل')).toBeInTheDocument();
     const stats = screen.getByRole('list', { name: 'ملخص الخطة التدريبية' });
     expect(within(stats).getByText('المكتملة').nextElementSibling).toHaveTextContent('1');
@@ -69,10 +71,16 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
     expect(within(activities).getByText('لم يكتمل بعد')).toBeInTheDocument();
     expect(within(activities).queryAllByRole('link')).toHaveLength(0);
     expect(within(activities).getByRole('button', { name: 'عرض النتيجة' })).toBeInTheDocument();
-    // 4. Notes live in the plan view.
+    // 4. Three tabs: plan (selected), notes, the child's answers (client revision 2026-12-11).
+    const tabs = within(screen.getByRole('tablist', { name: 'ملف الطفل' })).getAllByRole('tab');
+    expect(tabs.map((item) => item.textContent)).toEqual([
+      'الخطة التدريبية',
+      'ملاحظات المعلم',
+      'إجابات الطفل',
+    ]);
+    await openTab('ملاحظات المعلم');
     expect(screen.getByRole('region', { name: 'ملاحظات المعلم' })).toBeInTheDocument();
     // No overview / initial-assessment / reports for the teacher.
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.queryByText('التقييم المبدئي')).not.toBeInTheDocument();
     expect(screen.queryByText(/التقارير|التقرير/)).not.toBeInTheDocument();
   });
@@ -140,6 +148,7 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
     );
     renderNotes();
 
+    await openTab('إجابات الطفل');
     const answers = await screen.findByRole('list', { name: 'إجابات «اختبار الحروف»' });
     const cards = within(answers).getAllByRole('article');
     expect(cards).toHaveLength(2);
@@ -170,6 +179,7 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
       ),
     );
     renderNotes();
+    await openTab('ملاحظات المعلم');
 
     const list = await screen.findByRole('list', { name: 'الملاحظات' });
     expect(within(list).getByText('ملاحظة سابقة')).toBeInTheDocument();
@@ -185,7 +195,7 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
   it('validates and creates a note, then shows it from the server', async () => {
     let body: unknown;
     renderNotes();
-    await screen.findByRole('region', { name: 'ملاحظات المعلم' });
+    await openTab('ملاحظات المعلم');
 
     await userEvent.click(screen.getByRole('button', { name: 'حفظ الملاحظة' }));
     expect(screen.getByText('نص الملاحظة مطلوب')).toBeInTheDocument();
@@ -210,7 +220,7 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
 
   it('edits a note', async () => {
     renderNotes();
-    await screen.findByRole('region', { name: 'ملاحظات المعلم' });
+    await openTab('ملاحظات المعلم');
     await addNote('ملاحظة أولى');
     const list = await screen.findByRole('list', { name: 'الملاحظات' });
     await within(list).findByText('ملاحظة أولى');
@@ -226,7 +236,7 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
 
   it('deletes a note after confirmation', async () => {
     renderNotes();
-    await screen.findByRole('region', { name: 'ملاحظات المعلم' });
+    await openTab('ملاحظات المعلم');
     await addNote('ملاحظة للحذف');
     const list = await screen.findByRole('list', { name: 'الملاحظات' });
     await within(list).findByText('ملاحظة للحذف');
@@ -248,7 +258,7 @@ describe('TeacherChildPage — plan-focused view (client revisions 2026-10 / 202
       ),
     );
     renderNotes();
-    await screen.findByRole('region', { name: 'ملاحظات المعلم' });
+    await openTab('ملاحظات المعلم');
 
     await addNote('نص');
 

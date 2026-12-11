@@ -1,3 +1,4 @@
+import { useCarry } from '@/components/games/shared/useCarry';
 import { ArrowDown, ArrowUp, Check, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -49,6 +50,16 @@ export function StorySequenceGame({ onFinish, sound }: GameProps) {
     (preferred ?? fallback)?.focus();
   }, [pendingFocus, order]);
 
+  const carry = useCarry((from, to) => {
+    if (isSolved) return;
+    const next = order.slice();
+    const [item] = next.splice(Number(from), 1);
+    if (!item) return;
+    next.splice(Number(to), 0, item);
+    setOrder(next);
+    setMarks(null);
+    sound.play('tap');
+  });
   const move = (index: number, direction: Direction) => {
     const event = order[index];
     if (!event || isSolved) return;
@@ -100,12 +111,14 @@ export function StorySequenceGame({ onFinish, sound }: GameProps) {
         }
       />
       <h3 className={styles.title}>{story.title}</h3>
-      <p className={sharedStyles.hint}>رتّب الأحداث من البداية إلى النهاية بالأسهم</p>
-      <ol className={styles.list} ref={listRef} aria-label="أحداث القصة">
+      <p className={sharedStyles.hint}>رتّب الأحداث من البداية إلى النهاية بالسحب أو بالأسهم</p>
+      <ol {...carry} className={styles.list} ref={listRef} aria-label="أحداث القصة">
         {order.map((event, index) => {
           const mark = marks?.[index];
           return (
             <li
+              data-piece={index}
+              data-dock={index}
               key={event.id}
               className={cx(
                 styles.row,
@@ -125,7 +138,7 @@ export function StorySequenceGame({ onFinish, sound }: GameProps) {
                   {mark ? '✓ في مكانه' : '✗ ليس هنا'}
                 </span>
               )}
-              <span className={styles.moves}>
+              <span data-no-drag="" className={styles.moves}>
                 <IconButton
                   label={`حرّك «${event.text}» للأعلى`}
                   icon={ArrowUp}

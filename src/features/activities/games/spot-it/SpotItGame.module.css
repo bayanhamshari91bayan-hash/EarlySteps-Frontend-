@@ -94,3 +94,12 @@
     transform: translateX(4px);
   }
 }
+.grid {
+  padding: 14px;
+  background: radial-gradient(ellipse at top, #d3f29a, #58b988);
+  border-radius: 32px;
+}
+.cell {
+  border-radius: 45% 12% 45% 12%;
+  box-shadow: 0 5px #257755;
+}

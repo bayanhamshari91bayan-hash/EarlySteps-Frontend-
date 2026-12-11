@@ -35,6 +35,8 @@ import {
 import { ReportsBlocked } from '../components/ReportsBlocked';
 import { toLines } from '../lines';
 
+import { cx } from '@/utils/classNames';
+
 import styles from './ReportDetailPage.module.css';
 
 const BACK_LABEL = 'العودة إلى التقارير';
@@ -146,6 +148,7 @@ export function ReportDetailPage() {
         <div className={styles.actions}>
           <Button
             variant="outline"
+            className={styles.toneOutline}
             iconStart={<Download aria-hidden="true" />}
             isLoading={downloadMutation.isPending}
             onClick={() => {
@@ -158,13 +161,14 @@ export function ReportDetailPage() {
             <>
               <Link
                 to={paths.reportEdit(report.id)}
-                className={getButtonClassName({ variant: 'soft' })}
+                className={cx(getButtonClassName({ variant: 'outline' }), styles.toneOutline)}
               >
                 <Pencil aria-hidden="true" />
                 تعديل
               </Link>
               <Button
                 variant="danger"
+                className={styles.softDanger}
                 iconStart={<Trash2 aria-hidden="true" />}
                 onClick={() => {
                   setIsConfirmOpen(true);
@@ -184,12 +188,7 @@ export function ReportDetailPage() {
 
       {facts.length > 0 ? (
         <Card as="section" className={styles.summary} aria-labelledby="report-summary">
-          <SectionHeader
-            id="report-summary"
-            title="ملخص التقرير"
-            icon={FileText}
-            iconTone="violet"
-          />
+          <SectionHeader id="report-summary" title="ملخص التقرير" icon={FileText} iconTone="area" />
           <dl className={styles.facts}>
             {facts.map((fact) => (
               <div key={fact.label} className={styles.fact}>
@@ -216,8 +215,7 @@ export function ReportDetailPage() {
         {weaknesses.length > 0 ? (
           <ul className={styles.bullets}>
             {weaknesses.map((item) => (
-              <li key={item} className={styles.bullet}>
-                <Sprout className={styles.warningIcon} aria-hidden="true" />
+              <li key={item} className={cx(styles.bullet, styles.area)}>
                 {item}
               </li>
             ))}
@@ -232,7 +230,7 @@ export function ReportDetailPage() {
           id="report-recommendations"
           title="التوصيات"
           icon={ListChecks}
-          iconTone="violet"
+          iconTone="area"
         />
         {recommendations.length > 0 ? (
           <ol className={styles.recommendations}>
@@ -248,7 +246,7 @@ export function ReportDetailPage() {
       </Card>
 
       <div className={styles.footer}>
-        <Link to={paths.reports} className={getButtonClassName()}>
+        <Link to={paths.reports} className={cx(getButtonClassName(), styles.toneSolid)}>
           {BACK_LABEL}
         </Link>
       </div>

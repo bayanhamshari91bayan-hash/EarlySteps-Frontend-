@@ -26,6 +26,7 @@ export function SpotIt({ question, selection, onSelectionChange, disabled }: Cha
                 type="button"
                 className={cx(styles.tile, selected && styles.selected)}
                 aria-label={`${optionName(option, index)}${selected ? ' — مختارة' : ''}`}
+                data-piece={option.id}
                 aria-pressed={selected}
                 disabled={disabled}
                 onClick={() => {

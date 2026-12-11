@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FileText, Save } from 'lucide-react';
+import { CalendarDays, FileText, ListChecks, Pencil, Save, Sprout, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { DashboardPanel } from '@/components/shared/ChildDashboard';
@@ -7,16 +8,31 @@ import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { Button } from '@/components/ui/Button';
 import { FormField, Input, Textarea } from '@/components/ui/Field';
+import { IconButton } from '@/components/ui/IconButton';
+import { ConfirmDialog } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { useChildReport } from '@/hooks/api/childResources';
 import type { ChildReport } from '@/services/api/childReports';
 import { formatDisplayDate } from '@/utils/dateFormat';
 
-import { useCreateReportMutation, useUpdateReportMutation } from '../api/reportsQueries';
+import {
+  useCreateReportMutation,
+  useDeleteReportMutation,
+  useUpdateReportMutation,
+} from '../api/reportsQueries';
+import { toLines } from '../lines';
 import { reportFieldsSchema, type ReportFieldsValues } from '../schemas/createReport';
 import styles from './ChildReportEditor.module.css';
 
-function ReportForm({ childId, report }: { childId: string; report: ChildReport | null }) {
+interface ReportFormProps {
+  childId: string;
+  report: ChildReport | null;
+  /** Editing an existing report: «إلغاء» goes back to the report view. */
+  onCancel?: (() => void) | undefined;
+  onSaved?: (() => void) | undefined;
+}
+
+function ReportForm({ childId, report, onCancel, onSaved }: ReportFormProps) {
   const create = useCreateReportMutation();
   const update = useUpdateReportMutation(report?.id ?? '');
   const toast = useToast();
@@ -40,6 +56,7 @@ function ReportForm({ childId, report }: { childId: string; report: ChildReport 
       else await create.mutateAsync({ ...values, childId });
       reset(values);
       toast.success('تم حفظ التقرير بنجاح');
+      onSaved?.();
     } catch {
       /* The normalized error is shown below; keep the draft for retry. */
     }
@@ -74,11 +91,16 @@ function ReportForm({ childId, report }: { childId: string; report: ChildReport 
           )}
         </FormField>
       </div>
-      <div className={styles.footer}>
-        {report?.createdAt ? (
-          <p
-            className={styles.meta}
-          >{`تاريخ إنشاء التقرير: ${formatDisplayDate(report.createdAt)}`}</p>
+      <div className={styles.buttons}>
+        {onCancel ? (
+          <Button
+            variant="outline"
+            iconStart={<X aria-hidden="true" />}
+            disabled={pending}
+            onClick={onCancel}
+          >
+            إلغاء
+          </Button>
         ) : null}
         <Button
           type="submit"
@@ -93,20 +115,147 @@ function ReportForm({ childId, report }: { childId: string; report: ChildReport 
   );
 }
 
-/** The specialist writes or edits the child's one real report directly below the assessment. */
+/** The saved report, read-only (client revision 2026-12-10): title, date and both sections. */
+function ReportView({ report }: { report: ChildReport }) {
+  const sections = [
+    {
+      key: 'weaknesses',
+      title: 'جوانب تحتاج إلى دعم',
+      icon: Sprout,
+      lines: toLines(report.weaknesses),
+    },
+    {
+      key: 'recommendations',
+      title: 'التوصيات',
+      icon: ListChecks,
+      lines: toLines(report.recommendations),
+    },
+  ] as const;
+  return (
+    <div className={styles.view}>
+      <div className={styles.viewHead}>
+        <h3 className={styles.viewTitle}>{report.title || 'تقرير بلا عنوان'}</h3>
+        {report.createdAt ? (
+          <p className={styles.meta}>
+            <CalendarDays aria-hidden="true" />
+            {formatDisplayDate(report.createdAt)}
+          </p>
+        ) : null}
+      </div>
+      <div className={styles.sections}>
+        {sections.map((section) => (
+          <section
+            key={section.key}
+            className={styles.section}
+            data-kind={section.key}
+            aria-label={section.title}
+          >
+            <h4 className={styles.sectionTitle}>
+              <section.icon aria-hidden="true" />
+              {section.title}
+            </h4>
+            {section.lines.length > 0 ? (
+              <ul className={styles.lines}>
+                {section.lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.meta}>—</p>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The specialist's report for this child (client revision 2026-12-10): the saved report is shown
+ * with edit and delete icons; with no report yet, the form to write one.
+ */
 export function ChildReportEditor({ childId }: { childId: string }) {
   const query = useChildReport(childId);
+  const report = query.data ?? null;
+  const [isEditing, setIsEditing] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const remove = useDeleteReportMutation();
+  const toast = useToast();
+  const showView = query.isSuccess && report !== null && !isEditing;
+
   return (
     <DashboardPanel
       id="child-report-editor"
       title="تقرير الأخصائي"
       icon={FileText}
-      iconTone="violet"
+      iconTone="area"
+      action={
+        showView ? (
+          <div className={styles.icons}>
+            <IconButton
+              label="تعديل التقرير"
+              icon={Pencil}
+              variant="outline"
+              className={styles.editIcon}
+              onClick={() => {
+                setIsEditing(true);
+              }}
+            />
+            <IconButton
+              label="حذف التقرير"
+              icon={Trash2}
+              variant="danger"
+              className={styles.deleteIcon}
+              onClick={() => {
+                remove.reset();
+                setIsConfirmOpen(true);
+              }}
+            />
+          </div>
+        ) : undefined
+      }
     >
       {query.isPending ? <LoadingState label="جارٍ تحميل التقرير…" /> : null}
-      <ApiErrorAlert error={query.error} onRetry={() => void query.refetch()} />
-      {query.isSuccess ? (
-        <ReportForm key={query.data?.id ?? 'new'} childId={childId} report={query.data} />
+      <ApiErrorAlert error={query.error ?? remove.error} onRetry={() => void query.refetch()} />
+      {showView ? <ReportView report={report} /> : null}
+      {query.isSuccess && !showView ? (
+        <ReportForm
+          key={report?.id ?? 'new'}
+          childId={childId}
+          report={report}
+          onCancel={
+            report
+              ? () => {
+                  setIsEditing(false);
+                }
+              : undefined
+          }
+          onSaved={() => {
+            setIsEditing(false);
+          }}
+        />
+      ) : null}
+      {report ? (
+        <ConfirmDialog
+          isOpen={isConfirmOpen}
+          title="حذف التقرير"
+          description={`سيتم حذف «${report.title || 'التقرير'}» نهائياً. لا يمكن التراجع عن هذا الإجراء.`}
+          confirmLabel="حذف"
+          isConfirming={remove.isPending}
+          onCancel={() => {
+            setIsConfirmOpen(false);
+          }}
+          onConfirm={() => {
+            remove.mutate(report.id, {
+              onSuccess: () => {
+                toast.success('تم حذف التقرير');
+              },
+              onSettled: () => {
+                setIsConfirmOpen(false);
+              },
+            });
+          }}
+        />
       ) : null}
     </DashboardPanel>
   );

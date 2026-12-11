@@ -32,11 +32,15 @@ export function ActivityDetailPage() {
   const [isAdding, setIsAdding] = useState(false);
   const [useDraft, setUseDraft] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
-  const listPath = `${ADMIN_PATHS.activities}?type=${type ?? 'test'}`;
+  // Back to the activity's category (client revision 2026-12-09: there is no all-activities page).
+  const categoryId = activityQuery.data?.categoryId;
   const backLink = (
-    <Link to={listPath} className={getButtonClassName({ variant: 'ghost', size: 'sm' })}>
+    <Link
+      to={categoryId ? ADMIN_PATHS.categoryActivities(categoryId) : ADMIN_PATHS.categories}
+      className={getButtonClassName({ variant: 'ghost', size: 'sm' })}
+    >
       <ArrowRight aria-hidden="true" />
-      العودة إلى الأنشطة
+      {categoryId ? 'العودة إلى التصنيف' : 'العودة إلى التصنيفات'}
     </Link>
   );
 

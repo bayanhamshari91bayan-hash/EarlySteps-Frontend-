@@ -1,0 +1,105 @@
+.grid {
+  display: grid;
+  gap: 4px;
+  inline-size: min(100%, 26rem);
+  margin-inline: auto;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: #cbd5e1;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: #f8fafc;
+  font-size: clamp(1.2rem, 4vw, 1.8rem);
+}
+
+.wall {
+  background: repeating-linear-gradient(45deg, #475569 0 6px, #334155 6px 12px);
+}
+
+.flag {
+  color: #15803d;
+  font-weight: 900;
+}
+
+.star {
+  color: #d97706;
+}
+
+.robot {
+  inline-size: 85%;
+  block-size: 85%;
+}
+
+.console {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.commands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.command svg {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.program {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-block-size: 4rem;
+  margin: 0;
+  padding: var(--space-3);
+  border: 3px dashed rgb(51 65 85 / 0.25);
+  border-radius: var(--radius-card);
+  background: rgb(255 255 255 / 0.8);
+  list-style: none;
+}
+
+.empty {
+  color: var(--color-text-secondary);
+}
+
+.instruction {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 2px solid #6366f1;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #312e81;
+  cursor: pointer;
+}
+
+.instruction:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+}
+
+.instructionCrash {
+  border-color: #b91c1c;
+  background: #fee2e2;
+  border-style: dashed;
+}
+
+.instructionNumber {
+  position: absolute;
+  inset-block-start: -0.55rem;
+  inset-inline-start: -0.4rem;
+  min-inline-size: 1.2rem;
+  border-radius: 999px;
+  background: #312e81;
+  color: #fff;
+  font-size: 0.7rem;
+  text-align: center;
+}

@@ -18,13 +18,20 @@ describe('AdminUsersPage', () => {
   it('lists users with server totals and links to each user', async () => {
     render();
 
-    const list = await screen.findByRole('list', { name: 'المستخدمون' });
-    expect(within(list).getByRole('link', { name: 'محمد أحمد' })).toHaveAttribute(
+    const list = await screen.findByRole('table', { name: 'المستخدمون' });
+    expect(within(list).getByRole('link', { name: /محمد أحمد/ })).toHaveAttribute(
       'href',
       '/admin/users/u-parent',
     );
-    const totals = screen.getByRole('list', { name: 'إحصائيات المستخدمين' });
-    expect(within(totals).getByText('أولياء الأمور')).toBeInTheDocument();
+    // Role tiles carry the server totals and act as the filter (client revision 2026-12-10).
+    const tiles = screen.getByRole('group', { name: 'تصفية حسب الدور' });
+    expect(within(tiles).getByRole('button', { name: /أولياء الأمور/ })).toHaveTextContent('2');
+    expect(within(tiles).getByRole('button', { name: /الكل/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // Registration date from the server.
+    expect(within(list).getAllByRole('time').length).toBeGreaterThan(0);
   });
 
   it('sends the backend role value and the search text as query params', async () => {
@@ -43,7 +50,7 @@ describe('AdminUsersPage', () => {
     );
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'الأخصائي' }));
+    await userEvent.click(await screen.findByRole('button', { name: /الأخصائيون/ }));
     await userEvent.type(
       screen.getByRole('searchbox', { name: 'ابحث بالاسم أو البريد...' }),
       'ليلى',
@@ -66,7 +73,7 @@ describe('AdminUsersPage', () => {
 
   it('offers no create, edit or delete actions (not supported by the API)', async () => {
     render();
-    await screen.findByRole('list', { name: 'المستخدمون' });
+    await screen.findByRole('table', { name: 'المستخدمون' });
 
     expect(screen.queryByRole('button', { name: /حذف|تعديل|إضافة/ })).not.toBeInTheDocument();
   });

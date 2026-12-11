@@ -57,7 +57,7 @@ export function SpecialistPlanEditor({
         setIsPickerOpen(true);
       }}
     >
-      إضافة نشاط
+      إضافة أنشطة
     </Button>
   );
 

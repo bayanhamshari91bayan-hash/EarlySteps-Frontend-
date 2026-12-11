@@ -1,0 +1,106 @@
+.layout {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 52rem) {
+  .layout {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 52rem) {
+  .list {
+    flex-direction: column;
+  }
+}
+
+.wanted {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid rgb(51 65 85 / 0.12);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wantedDone {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  text-decoration: line-through;
+}
+
+.mark {
+  margin-inline-start: auto;
+  font-size: var(--font-size-xl);
+}
+
+.room {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: linear-gradient(#fef3c7 0 68%, #d6a76b 68% 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.board {
+  position: absolute;
+  inset-block-start: 6%;
+  inset-inline: 22%;
+  block-size: 24%;
+  border: 6px solid #92400e;
+  border-radius: 6px;
+  background: #166534;
+  opacity: 0.55;
+}
+
+.floor {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 32%;
+  background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.06) 0 2px, transparent 2px 12%);
+}
+
+.object {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-inline-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.object svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.object:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.objectFound {
+  box-shadow: 0 0 0 4px var(--color-success);
+  background: rgb(255 255 255 / 0.6);
+}

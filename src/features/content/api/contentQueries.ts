@@ -5,6 +5,10 @@ import type { ActivityType } from '@/services/api/activityType';
 import { queryKeys } from '@/services/api/queryKeys';
 
 import {
+  addGameToAssessment,
+  fetchAssessmentGames,
+  removeGameFromAssessment,
+  type AssessmentGamePick,
   addCategoryToAssessment,
   addQuestionsToAssessment,
   createActivity,
@@ -68,6 +72,7 @@ export function useAssessmentTotals(categoryIds: readonly string[]) {
       if (results.some((result) => !result.data)) return null;
       const groups = results.flatMap((result) => result.data ?? []);
       return {
+        groups,
         activities: groups.length,
         questions: groups.reduce((sum, group) => sum + group.questions.length, 0),
       };
@@ -178,6 +183,24 @@ export const useToggleAssessmentCategory = () =>
   useContentMutation(({ id, include }: { id: string; include: boolean }) =>
     include ? addCategoryToAssessment(id) : removeCategoryFromAssessment(id),
   );
+/** Ready games/tests chosen per category; `null` when the server has no games endpoint yet. */
+export function useAssessmentGames() {
+  return useQuery({
+    queryKey: queryKeys.content.initialAssessmentGames(),
+    queryFn: fetchAssessmentGames,
+  });
+}
+
+export function useToggleAssessmentGame() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ pick, include }: { pick: AssessmentGamePick; include: boolean }) =>
+      include ? addGameToAssessment(pick) : removeGameFromAssessment(pick),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.content.initialAssessmentGames() }),
+  });
+}
+
 export const useToggleAssessmentQuestion = () =>
   useContentMutation(({ id, include }: { id: string; include: boolean }) =>
     include ? addQuestionsToAssessment([id]) : removeQuestionFromAssessment(id),

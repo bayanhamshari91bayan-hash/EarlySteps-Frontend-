@@ -1,3 +1,4 @@
+import { useCarry } from '@/components/games/shared/useCarry';
 import { Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -34,11 +35,12 @@ export function ChoiceQuiz<TRound extends { answer: string }>({
   answersLabel,
   feedbackText,
 }: ChoiceQuizProps<TRound>) {
+  const carry = useCarry();
   let feedbackKind: 'correct' | 'wrong' | null = null;
   if (quiz.isAnswered) feedbackKind = quiz.wasCorrect ? 'correct' : 'wrong';
 
   return (
-    <div className={styles.game}>
+    <div {...carry} className={styles.game}>
       <QuestionProgress
         current={quiz.position}
         total={quiz.total}
@@ -49,10 +51,14 @@ export function ChoiceQuiz<TRound extends { answer: string }>({
           </StatPill>
         }
       />
-      {stimulus}
+      <div data-dock="puzzle" className="es-dock">
+        {stimulus}
+        <small>اسحب القطعة هنا أو المسها</small>
+      </div>
       <div className={styles.answers} role="group" aria-label={answersLabel}>
         {options.map((option) => (
           <AnswerTile
+            data-piece={option.value}
             key={option.value}
             label={option.label}
             emoji={option.emoji}

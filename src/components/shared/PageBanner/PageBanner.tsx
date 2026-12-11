@@ -4,7 +4,7 @@ import { cx } from '@/utils/classNames';
 
 import styles from './PageBanner.module.css';
 
-export type PageBannerTone = 'brand' | 'violet' | 'teal' | 'sunset';
+export type PageBannerTone = 'brand' | 'violet' | 'teal' | 'sunset' | 'mint' | 'sky';
 
 export interface PageBannerProps {
   title: string;

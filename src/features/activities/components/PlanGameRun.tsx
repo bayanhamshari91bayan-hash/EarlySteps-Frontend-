@@ -1,9 +1,13 @@
+import { Arcade } from '@/components/games/arcade/Arcade';
+import { planMission } from '@/components/games/arcade/missions';
+import { nextChoiceSelection } from '@/components/players';
+import type { Difficulty } from '@/components/games/real';
 import { ArrowLeft, Flag, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useBlocker } from 'react-router';
 
 import { GameChallenge, GameStage, type GameQuestion, type GameTemplate } from '@/components/games';
-import { ResultPanel, toChoiceAnswer } from '@/components/players';
+import { Confetti, ResultPanel, toChoiceAnswer } from '@/components/players';
 import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { Button, getButtonClassName } from '@/components/ui/Button';
@@ -16,6 +20,7 @@ import { HTTP_STATUS } from '@/services/http/httpStatus';
 import { useSubmitPlanActivity, type PlanAnswer } from '../api/planActivityApi';
 
 export interface PlanGameRunProps {
+  difficulty?: Difficulty;
   childId: string;
   /** The plan activity as first loaded (its `id` is the planActivityId used to submit). */
   activity: PlanActivity;
@@ -61,6 +66,7 @@ function finishLabel(isLast: boolean, isPractice: boolean): string {
 }
 
 export function PlanGameRun({
+  difficulty = 'easy',
   childId,
   activity,
   savedActivity,
@@ -120,35 +126,44 @@ export function PlanGameRun({
   if (isFinished || !question) {
     if (isPractice) {
       return (
-        <ResultPanel
-          category="neutral"
-          title="أحسنت! انتهت المحاولة 👏"
-          scoreText="هذه محاولة للتدريب: تبقى النتيجة المحفوظة سابقاً كما هي."
-          actions={
-            <>
-              <Button size="lg" iconStart={<RotateCcw aria-hidden="true" />} onClick={onRestart}>
-                {restartLabel}
-              </Button>
-              <Link to={exitTo} className={getButtonClassName({ variant: 'outline', size: 'lg' })}>
-                العودة إلى ملف الطفل
-              </Link>
-            </>
-          }
-        />
+        <>
+          <Confetti />
+          <ResultPanel
+            category="neutral"
+            title="أحسنت! انتهت المحاولة 👏"
+            scoreText="هذه محاولة للتدريب: تبقى النتيجة المحفوظة سابقاً كما هي."
+            actions={
+              <>
+                <Button size="lg" iconStart={<RotateCcw aria-hidden="true" />} onClick={onRestart}>
+                  {restartLabel}
+                </Button>
+                <Link
+                  to={exitTo}
+                  className={getButtonClassName({ variant: 'outline', size: 'lg' })}
+                >
+                  العودة إلى ملف الطفل
+                </Link>
+              </>
+            }
+          />
+        </>
       );
     }
     if (submit.isSuccess) {
       return (
-        <ResultPanel
-          category="neutral"
-          title={`أحسنت! أنهيت «${template.name}» 🎉`}
-          scoreText={savedResultText(savedActivity, answers.length, questions.length)}
-          actions={
-            <Link to={exitTo} className={getButtonClassName({ size: 'lg' })}>
-              العودة إلى ملف الطفل
-            </Link>
-          }
-        />
+        <>
+          <Confetti />
+          <ResultPanel
+            category="neutral"
+            title={`أحسنت! أنهيت «${template.name}» 🎉`}
+            scoreText={savedResultText(savedActivity, answers.length, questions.length)}
+            actions={
+              <Link to={exitTo} className={getButtonClassName({ size: 'lg' })}>
+                العودة إلى ملف الطفل
+              </Link>
+            }
+          />
+        </>
       );
     }
     return (
@@ -195,6 +210,7 @@ export function PlanGameRun({
   return (
     <>
       <GameStage
+        selection={selection}
         key={question.id}
         template={template}
         question={question}
@@ -212,12 +228,34 @@ export function PlanGameRun({
           </Button>
         }
       >
-        <GameChallenge
-          template={template}
-          question={question}
-          selection={selection}
-          onSelectionChange={setSelection}
-        />
+        {question.options.some((o) => (!o.imageUrl && !o.text.trim()) || o.text.length > 38) ? (
+          <GameChallenge
+            template={template}
+            question={question}
+            selection={selection}
+            onSelectionChange={setSelection}
+          />
+        ) : (
+          <Arcade
+            key={question.id}
+            id={template.slug}
+            difficulty={difficulty}
+            make={() => [planMission(question)]}
+            selection={selection}
+            choose={(id) => {
+              setSelection((prev) =>
+                id ? nextChoiceSelection(question.type, prev, id) : prev.slice(0, -1),
+              );
+            }}
+          >
+            <GameChallenge
+              template={template}
+              question={question}
+              selection={selection}
+              onSelectionChange={setSelection}
+            />
+          </Arcade>
+        )}
       </GameStage>
       {leaveDialog}
     </>

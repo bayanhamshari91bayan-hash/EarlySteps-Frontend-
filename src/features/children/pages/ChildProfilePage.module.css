@@ -43,3 +43,64 @@
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-extrabold);
 }
+
+/* The three sections as tabs (client revision 2026-12-10); the bar spans the page on phones. */
+.sectionTabs > [role='tablist'] {
+  align-self: stretch;
+}
+
+.sectionTabs > [role='tablist'] {
+  padding: var(--space-2);
+  border-radius: var(--radius-xl);
+}
+
+.sectionTabs [role='tab'] {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-block-size: 4rem;
+  border-radius: var(--radius-card);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.sectionTabs [role='tab'] svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+/* Phones: one row of three tabs, text only. */
+@media (max-width: 40rem) {
+  .sectionTabs > [role='tablist'] {
+    flex-wrap: nowrap;
+  }
+
+  .sectionTabs [role='tab'] {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    min-block-size: 3.5rem;
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-md);
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .sectionTabs [role='tab'] svg {
+    display: none;
+  }
+}
+
+/* The edit action is an icon only (client revision 2026-12-11). */
+.editButton {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-color: transparent;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: #5b21b6;
+  box-shadow: var(--shadow-card);
+}
+
+.editButton svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}

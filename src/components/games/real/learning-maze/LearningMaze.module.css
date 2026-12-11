@@ -122,3 +122,27 @@
 .right {
   grid-area: right;
 }
+.board {
+  background: #eac689;
+  border: 6px solid #319db0;
+  box-shadow: 0 8px #146087;
+}
+.cell {
+  background: #fff1bc;
+  border-radius: 20%;
+}
+.wall {
+  background:
+    radial-gradient(circle at 32% 26%, #70ce97 0 12%, transparent 14%),
+    linear-gradient(145deg, #44b38b, #136455);
+  box-shadow: inset 0 -5px #155f57;
+}
+.player {
+  background: #abf0ef;
+}
+.target {
+  background: #ffcf52;
+}
+.visited {
+  background: radial-gradient(circle, #168580 0 12%, #9ce2c4 13% 22%, #fff1bc 23%);
+}

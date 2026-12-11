@@ -1,20 +1,28 @@
-import { ArrowRight, ClipboardCheck, Pencil, ServerOff, Target, UserX } from 'lucide-react';
+import {
+  ArrowRight,
+  ClipboardCheck,
+  FileText,
+  Pencil,
+  ServerOff,
+  Target,
+  UserX,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 
 import {
   AssessmentPlanGate,
-  ChildHero,
   ChildReportSummary,
   childHeroProgress,
   DashboardPanel,
-  PlanStatGrid,
 } from '@/components/shared/ChildDashboard';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { PlanActivityList, PlanGameLibrary } from '@/components/shared/PlanActivityList';
 import { Button, getButtonClassName } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import { useToast } from '@/components/ui/Toast';
 import { useAssessmentStatus } from '@/hooks/api/assessmentStatus';
 import { useChildPlanActivities, useChildReport } from '@/hooks/api/childResources';
@@ -22,8 +30,9 @@ import { useRoleArea } from '@/hooks/useRoleArea';
 import type { ChildSummary } from '@/services/api/childrenLists';
 import { summarizePlan } from '@/services/api/planSummary';
 
+import { useParentChild } from '../api/childrenQueries';
 import { ChildFormDialog } from '../components/ChildFormDialog';
-import { childFacts } from '../components/profile/childFacts';
+import { ParentChildCounts, ParentChildHeader } from '../components/profile/ParentChildHeader';
 import styles from '../components/profile/profile.module.css';
 import { StartAssessmentLink } from '../components/profile/StartAssessmentLink';
 import { QueryStatus } from '../components/profile/TabStatus';
@@ -32,21 +41,35 @@ import { useChildProfile } from '../hooks/useChildProfile';
 import { BACK_TO_CHILDREN } from './childrenCopy';
 import pageStyles from './ChildProfilePage.module.css';
 
+type SectionTab = 'assessment' | 'plan' | 'report';
+
+const SECTION_TABS = [
+  { value: 'assessment', label: 'التقييم المبدئي', icon: <ClipboardCheck aria-hidden="true" /> },
+  { value: 'plan', label: 'الخطة التدريبية', icon: <Target aria-hidden="true" /> },
+  { value: 'report', label: 'تقرير الأخصائي', icon: <FileText aria-hidden="true" /> },
+] as const satisfies readonly TabItem<SectionTab>[];
+
 /**
- * The parent's child page (client revision 2026-10, dashboard style): header with the child's
- * facts and plan progress, the plan's stat cards, then the initial assessment and the training-plan
- * activities, then the specialist's report (read-only — client revision 2026-11 restores it). No
+ * The parent's child page (client revision 2026-12-10): lavender header with the child's avatar,
+ * facts and plan progress, the server's games / tests / reports counts, then the initial
+ * assessment, the training plan and the specialist's report as tabs. The report is (read-only — client revision 2026-11 restores it). No
  * delete action for the parent (client request).
  */
 function ParentChildDashboard({ child }: { child: ChildSummary }) {
   const { paths } = useRoleArea();
   const plan = useChildPlanActivities(child.id);
+  // Same query as the page (`GET Parent/{childId}`, cached): its games / tests / reports counts.
+  const detail = useParentChild(child.id, true);
   const assessment = useAssessmentStatus(child.id);
   // The report names its specialist: the only per-child staff name the Parent API sends.
   const report = useChildReport(child.id);
   // Client revision 2026-10: the plan appears after the initial assessment is completed.
   const isPlanOpen = assessment.state === 'complete' || assessment.state === 'unavailable';
   const [isEditOpen, setIsEditOpen] = useState(false);
+  // Client revision 2026-12-10: the three sections are tabs. Until the parent picks one, open the
+  // assessment while it is still to do, otherwise the plan.
+  const [selectedTab, setSelectedTab] = useState<SectionTab | null>(null);
+  const tab: SectionTab = selectedTab ?? (isPlanOpen ? 'plan' : 'assessment');
   const toast = useToast();
   const summary = plan.data && isPlanOpen ? summarizePlan(plan.data) : null;
 
@@ -89,44 +112,63 @@ function ParentChildDashboard({ child }: { child: ChildSummary }) {
 
   return (
     <>
-      <ChildHero
-        name={child.fullName}
-        eyebrow="ملف الطفل"
-        facts={childFacts(child, { specialistName: report.data?.authorName ?? null })}
+      <ParentChildHeader
+        child={child}
+        specialistName={
+          detail.data?.specialistName ?? child.specialistName ?? report.data?.authorName ?? null
+        }
+        teacherName={detail.data?.teacherName ?? child.teacherName}
         progress={childHeroProgress(summary)}
         actions={
-          <Button
+          <IconButton
+            label="تعديل البيانات"
+            icon={Pencil}
             variant="outline"
-            iconStart={<Pencil aria-hidden="true" />}
+            className={pageStyles.editButton}
             onClick={() => {
               setIsEditOpen(true);
             }}
-          >
-            تعديل البيانات
-          </Button>
+          />
         }
+        stats={detail.data ? <ParentChildCounts child={detail.data} /> : null}
       />
-      {summary && summary.total > 0 ? <PlanStatGrid summary={summary} /> : null}
-      <DashboardPanel
-        id="child-assessment-title"
-        title="التقييم المبدئي"
-        icon={ClipboardCheck}
-        action={
-          assessment.state === 'complete' ? undefined : (
-            <StartAssessmentLink childId={child.id} childName={child.fullName} />
-          )
-        }
+      <Tabs
+        className={pageStyles.sectionTabs}
+        label="أقسام ملف الطفل"
+        items={SECTION_TABS}
+        value={tab}
+        onChange={setSelectedTab}
       >
-        <p className={styles.muted}>
-          {assessment.state === 'complete'
-            ? 'أكمل الطفل التقييم المبدئي، ويراجع الأخصائي نتيجته.'
-            : 'يتكوّن التقييم المبدئي من أنشطة وألعاب قصيرة مناسبة لعمر الطفل، ويراجع الأخصائي نتيجته.'}
-        </p>
-      </DashboardPanel>
-      <DashboardPanel id="child-plan-title" title="الخطة التدريبية" icon={Target} iconTone="accent">
-        <AssessmentPlanGate status={assessment}>{planBody}</AssessmentPlanGate>
-      </DashboardPanel>
-      <ChildReportSummary childId={child.id} />
+        {tab === 'assessment' ? (
+          <DashboardPanel
+            id="child-assessment-title"
+            title="التقييم المبدئي"
+            icon={ClipboardCheck}
+            action={
+              assessment.state === 'complete' ? undefined : (
+                <StartAssessmentLink childId={child.id} childName={child.fullName} />
+              )
+            }
+          >
+            <p className={styles.muted}>
+              {assessment.state === 'complete'
+                ? 'أكمل الطفل التقييم المبدئي، ويراجع الأخصائي نتيجته.'
+                : 'يتكوّن التقييم المبدئي من أنشطة وألعاب قصيرة مناسبة لعمر الطفل، ويراجع الأخصائي نتيجته.'}
+            </p>
+          </DashboardPanel>
+        ) : null}
+        {tab === 'plan' ? (
+          <DashboardPanel
+            id="child-plan-title"
+            title="الخطة التدريبية"
+            icon={Target}
+            iconTone="accent"
+          >
+            <AssessmentPlanGate status={assessment}>{planBody}</AssessmentPlanGate>
+          </DashboardPanel>
+        ) : null}
+        {tab === 'report' ? <ChildReportSummary childId={child.id} /> : null}
+      </Tabs>
       <ChildFormDialog
         isOpen={isEditOpen}
         child={child}

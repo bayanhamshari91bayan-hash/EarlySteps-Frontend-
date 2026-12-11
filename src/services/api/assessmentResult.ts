@@ -14,7 +14,29 @@ import { HTTP_STATUS } from '@/services/http/httpStatus';
  * completion date). Readable by the child's assigned Specialist and Admin (Parent, Super Admin and an
  * unassigned specialist: 403 — 2026-10-15); before completion it answers 404 (plain text). The app
  * does not read the `complete` response.
+ * Backend change 2026-12-09: each category also has `games: [{ gameSlug, score, correctCount,
+ * totalCount, durationSeconds }]` (ready games and tests, code slugs); the percentages are then
+ * the mean of every item (a question 100 or 0, a game its score).
+ * Backend change 2026-12-11: each game also has `answers: [{ prompt, childAnswer, correctAnswer,
+ * isCorrect }]` — a test's questions with the child's choice, a game's end figures; empty for
+ * results saved before.
  */
+const resultGameAnswerSchema = z.looseObject({
+  prompt: z.string().nullish(),
+  childAnswer: z.string().nullish(),
+  correctAnswer: z.string().nullish(),
+  isCorrect: z.boolean().nullish(),
+});
+
+const resultGameSchema = z.looseObject({
+  gameSlug: z.string(),
+  score: z.number(),
+  correctCount: z.number().nullish(),
+  totalCount: z.number().nullish(),
+  durationSeconds: z.number().nullish(),
+  answers: z.array(resultGameAnswerSchema).nullish(),
+});
+
 const resultOptionSchema = z.looseObject({
   optionId: z.string().nullish(),
   optionText: z.string().nullish(),
@@ -45,6 +67,7 @@ export const assessmentResultSchema = z.looseObject({
         totalQuestions: z.number().nullish(),
         correctAnswers: z.number().nullish(),
         questions: z.array(resultQuestionSchema).nullish(),
+        games: z.array(resultGameSchema).nullish(),
       }),
     )
     .nullish(),
@@ -67,6 +90,25 @@ export interface AssessmentResultQuestion {
   correctAnswers: AssessmentResultOption[];
 }
 
+export interface AssessmentResultGameAnswer {
+  prompt: string;
+  childAnswer: string | null;
+  correctAnswer: string | null;
+  isCorrect: boolean | null;
+}
+
+export interface AssessmentResultGame {
+  /** Code slug of a ready game or ready test. */
+  slug: string;
+  /** 0–100. */
+  score: number;
+  correctCount: number | null;
+  totalCount: number | null;
+  durationSeconds: number | null;
+  /** The child's answers / the game's figures (empty when the server has none). */
+  answers: AssessmentResultGameAnswer[];
+}
+
 export interface AssessmentResultCategory {
   name: string;
   percentage: number;
@@ -74,6 +116,7 @@ export interface AssessmentResultCategory {
   totalQuestions: number | null;
   correctAnswers: number | null;
   questions: AssessmentResultQuestion[];
+  games: AssessmentResultGame[];
 }
 
 export interface AssessmentResult {
@@ -112,6 +155,21 @@ export function mapAssessmentResult(dto: z.infer<typeof assessmentResultSchema>)
           isCorrect: question.isCorrect ?? null,
           childAnswers: (question.childAnswers ?? []).map(mapOption),
           correctAnswers: (question.correctAnswers ?? []).map(mapOption),
+        })),
+        games: (category.games ?? []).map((game) => ({
+          slug: game.gameSlug,
+          score: game.score,
+          correctCount: game.correctCount ?? null,
+          totalCount: game.totalCount ?? null,
+          durationSeconds: game.durationSeconds ?? null,
+          answers: (game.answers ?? [])
+            .filter((answer) => answer.prompt?.trim())
+            .map((answer) => ({
+              prompt: correctedQuestionText(answer.prompt?.trim() ?? ''),
+              childAnswer: answer.childAnswer?.trim() ? answer.childAnswer.trim() : null,
+              correctAnswer: answer.correctAnswer?.trim() ? answer.correctAnswer.trim() : null,
+              isCorrect: answer.isCorrect ?? null,
+            })),
         })),
       };
     }),

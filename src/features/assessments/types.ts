@@ -35,7 +35,41 @@ export interface AssessmentCategory {
   iconUrl: string | null;
 }
 
+/**
+ * A ready game or ready test (code slug) chosen for a category (backend change 2026-12-09:
+ * `categories[].games: [{ categoryId, gameSlug, order }]` in the start response).
+ */
+export interface AssessmentGameItem {
+  categoryId: string;
+  categoryName: string | null;
+  slug: string;
+}
+
 export interface StartedAssessment {
   assessmentId: string;
   questions: readonly AssessmentQuestion[];
+  /** Played after the questions; empty on a server without the games change. */
+  games: readonly AssessmentGameItem[];
+}
+
+/** What a played game sends (`POST initial-assessment/{id}/games/{slug}/result`). */
+export interface GameResultInput {
+  assessmentId: string;
+  categoryId: string;
+  slug: string;
+  /** 0–100. */
+  score: number;
+  correctCount: number | null;
+  totalCount: number | null;
+  durationSeconds: number;
+  /** The child's answer per question (tests) or the end figures (games) — 2026-12-11. */
+  answers: readonly AssessmentGameAnswer[];
+}
+
+/** One row of `answers` (backend 2026-12-11, stored as `AnswersJson`). */
+export interface AssessmentGameAnswer {
+  prompt: string;
+  childAnswer: string | null;
+  correctAnswer: string | null;
+  isCorrect: boolean | null;
 }

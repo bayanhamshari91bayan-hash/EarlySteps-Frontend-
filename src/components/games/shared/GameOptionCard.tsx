@@ -45,6 +45,7 @@ export function GameOptionCard({
     <button
       type="button"
       className={cx(styles.option, styles[look], isSelected && styles.selected)}
+      data-piece={option.id}
       data-swatch={(index % SWATCHES).toString()}
       aria-pressed={isSelected}
       aria-label={`${name}${state}`}

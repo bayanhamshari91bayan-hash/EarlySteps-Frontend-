@@ -67,6 +67,9 @@ export const childrenHandlers: HttpHandler[] = [
       gamesCount: plan.filter((row) => row.type === 'ألعاب').length,
       testsCount: plan.filter((row) => row.type === 'اختبارات').length,
       reportsCount: mockReports.filter((report) => report.childId === child.id).length,
+      // Client revision 2026-12-11 (BACKEND_REQUESTS §23): who follows the child.
+      specialistName: child.specialistName,
+      teacherName: child.teacherName,
     });
   }),
   http.post(apiUrl('Parent'), async ({ request }) => {

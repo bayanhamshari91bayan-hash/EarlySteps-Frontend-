@@ -1,4 +1,4 @@
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { getButtonClassName } from '@/components/ui/Button';
@@ -8,7 +8,6 @@ import { ChildrenDirectory } from '@/features/dashboards/components/ChildrenDire
 import { DashboardGreetingBanner } from '@/features/dashboards/components/DashboardGreetingBanner';
 import { dashboardPageStyles } from '@/features/dashboards/components/dashboardPageStyles';
 import { DashboardStatsSection } from '@/features/dashboards/components/DashboardStatsGrid';
-import { glassLinkClassName } from '@/features/dashboards/components/glassLink';
 import { StaffChildCard } from '@/features/dashboards/components/StaffChildCard';
 import { useChildrenForRole } from '@/hooks/api/childResources';
 
@@ -30,13 +29,7 @@ export function SpecialistDashboardPage({ userName }: SpecialistDashboardPagePro
       <DashboardGreetingBanner
         name={userName}
         subtitle="لوحة الأخصائي — متابعة الأطفال المعيّنين"
-        tone="violet"
-        actions={
-          <Link to={paths.children} className={glassLinkClassName}>
-            <Users aria-hidden="true" />
-            كل الأطفال
-          </Link>
-        }
+        tone="mint"
       />
       <DashboardStatsSection
         stats={stats.data}

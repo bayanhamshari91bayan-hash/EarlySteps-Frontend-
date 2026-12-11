@@ -1,4 +1,4 @@
-import { ArrowRight, ClipboardCheck, Lock, UserX } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, Lock, PenLine, UserX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 
@@ -146,10 +146,40 @@ function StaffChildAssessment({ childId }: { childId: string }) {
       />
     );
   } else {
+    // Client revision 2026-12-11: from the result straight to writing the specialist's report.
+    const reportTo = `${paths.childProfile(childId)}?tab=reports`;
+    const canReport = role === 'Specialist' && status.state === 'complete';
     body = (
       <>
-        <PageHeader title="التقييم الأولي" subtitle={child.fullName} />
+        <PageHeader
+          title="التقييم الأولي"
+          subtitle={child.fullName}
+          actions={
+            canReport ? (
+              <Link to={reportTo} className={getButtonClassName()}>
+                <PenLine aria-hidden="true" />
+                كتابة التقرير
+              </Link>
+            ) : undefined
+          }
+        />
         <ResultBody status={status} />
+        {canReport ? (
+          <section className={styles.reportCta} aria-labelledby="assessment-report-cta">
+            <div>
+              <h2 id="assessment-report-cta" className={styles.reportCtaTitle}>
+                راجعت النتيجة؟
+              </h2>
+              <p className={styles.muted}>
+                اكتب تقرير الأخصائي لولي الأمر بناءً على نتيجة التقييم.
+              </p>
+            </div>
+            <Link to={reportTo} className={getButtonClassName({ size: 'lg' })}>
+              <PenLine aria-hidden="true" />
+              اذهب إلى التقرير
+            </Link>
+          </section>
+        ) : null}
       </>
     );
   }

@@ -19,7 +19,7 @@ export interface MockPlanActivityRow {
   wrongAnswers: number | null;
   isCompleted: boolean;
   completedAt: string | null;
-  /** Activity slug (game template). Requested from the backend — NOT returned live yet. */
+  /** Activity slug (game template); returned by the plan endpoints since backend 2026-12-11. */
   slug?: string;
 }
 
@@ -107,6 +107,7 @@ export interface MockCatalogActivity {
   categoryId: string;
   categoryName: string;
   questionCount: number;
+  slug?: string;
 }
 
 export const MOCK_CATALOG_ACTIVITIES: readonly MockCatalogActivity[] = [
@@ -147,3 +148,10 @@ export const MOCK_CATALOG_ACTIVITIES: readonly MockCatalogActivity[] = [
     questionCount: 6,
   },
 ];
+
+/** Game activities the server created from a platform game template (backend 2026-12-11). */
+export const mockTemplateActivities: MockCatalogActivity[] = [];
+
+registerMockTable(() => {
+  mockTemplateActivities.splice(0, mockTemplateActivities.length);
+});

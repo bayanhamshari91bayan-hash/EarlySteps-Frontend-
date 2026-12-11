@@ -1,0 +1,116 @@
+.room {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
+@media (min-width: 52rem) {
+  .room {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.activity {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.words {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  color: var(--color-text-secondary);
+}
+
+.digital,
+.readout {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock {
+  inline-size: min(100%, 20rem);
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+}
+
+.rim {
+  fill: #6366f1;
+}
+
+.face {
+  fill: #fff;
+}
+
+.tick {
+  stroke: #94a3b8;
+  stroke-width: 1.5;
+}
+
+.tickBig {
+  stroke: #1e293b;
+  stroke-width: 3;
+}
+
+.number {
+  font-size: 20px;
+  font-weight: 800;
+  fill: #1e293b;
+}
+
+.handHour,
+.handMinute {
+  cursor: grab;
+  stroke-linecap: round;
+}
+
+.handHour line {
+  stroke: #1e293b;
+  stroke-width: 9;
+}
+
+.handMinute line {
+  stroke: #0f766e;
+  stroke-width: 5;
+}
+
+.handMinute circle {
+  fill: #0f766e;
+}
+
+.handHour .grab,
+.handMinute .grab {
+  stroke: transparent;
+  stroke-width: 28;
+}
+
+.pin {
+  fill: #f59e0b;
+}
+
+.controls {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+.dial {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-bold);
+}

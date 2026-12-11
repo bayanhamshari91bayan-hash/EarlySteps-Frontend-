@@ -83,3 +83,12 @@
   flex-shrink: 0;
   gap: var(--space-1);
 }
+.list {
+  background: #573f64;
+  padding: 12px;
+  border-radius: 20px;
+}
+.row {
+  border-inline: 8px dotted #573f64;
+  box-shadow: 0 3px #21162e;
+}

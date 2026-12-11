@@ -48,10 +48,12 @@ function findStart(grid: readonly string[]): Point {
  */
 export function LearningMaze({ level, onComplete }: EngineProps<MazeLevel>) {
   const [position, setPosition] = useState<Point>(() => findStart(level.grid));
+  const [trail, setTrail] = useState<ReadonlySet<number>>(() => new Set());
   const [moves, setMoves] = useState(0);
   const [reached, setReached] = useState(false);
   const goal = level.targets[level.correct];
   const [message, setMessage] = useState(MOVE_HINT);
+  const swipe = useRef<[number, number] | null>(null);
   const finished = useRef(false);
   const columns = level.grid[0]?.length ?? 0;
 
@@ -73,6 +75,7 @@ export function LearningMaze({ level, onComplete }: EngineProps<MazeLevel>) {
       setMessage('هنا جدار، جرّب اتجاهاً آخر.');
       return;
     }
+    setTrail((previous) => new Set(previous).add(position.row * columns + position.col));
     setPosition(next);
     setMoves((value) => value + 1);
     const target = level.targets[cell];
@@ -105,10 +108,31 @@ export function LearningMaze({ level, onComplete }: EngineProps<MazeLevel>) {
         className={styles.board}
         dir="ltr"
         role="grid"
+        onPointerDown={(e) => {
+          swipe.current = [e.clientX, e.clientY];
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerCancel={() => {
+          swipe.current = null;
+        }}
+        onPointerMove={(e) => {
+          if (!swipe.current) return;
+          const dx = e.clientX - swipe.current[0],
+            dy = e.clientY - swipe.current[1];
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+          swipe.current = [e.clientX, e.clientY];
+          move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+        }}
+        onPointerUp={() => {
+          swipe.current = null;
+        }}
+        onLostPointerCapture={() => {
+          swipe.current = null;
+        }}
         aria-label="المتاهة — استخدم الأسهم للتحرّك"
         tabIndex={0}
         onKeyDown={onKeyDown}
-        style={{ '--columns': columns.toString() } as CSSProperties}
+        style={{ touchAction: 'none', '--columns': columns.toString() } as CSSProperties}
       >
         {level.grid.map((line, row) => (
           <div key={`row-${row.toString()}`} role="row" className={styles.row}>
@@ -128,6 +152,7 @@ export function LearningMaze({ level, onComplete }: EngineProps<MazeLevel>) {
                     styles.cell,
                     cell === WALL && styles.wall,
                     target && styles.target,
+                    !isPlayer && !target && trail.has(row * columns + col) && styles.visited,
                     isPlayer && styles.player,
                     isPlayer && reached && styles.won,
                   )}

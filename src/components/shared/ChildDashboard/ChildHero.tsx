@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { KidAvatar } from '@/components/shared/KidAvatar';
 import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/Feedback';
 
@@ -9,7 +10,11 @@ import styles from './ChildHero.module.css';
 export interface ChildHeroFact {
   icon: LucideIcon;
   label: string;
+  /** Gender chip (client revision 2026-12-11): ♀ / ♂ in pink / blue, like the child cards. */
+  gender?: 'girl' | 'boy' | undefined;
 }
+
+const GENDER_SYMBOL = { girl: '♀', boy: '♂' } as const;
 
 /** Completion of the child's training plan, derived from the real plan rows. */
 export interface ChildHeroProgress {
@@ -21,7 +26,13 @@ export interface ChildHeroProgress {
 
 export interface ChildHeroProps {
   name: string;
-  tone?: 'brand' | 'soft';
+  /**
+   * `tinted` (client revision 2026-12-10): a light background in the area's own colour, like the
+   * Parent's child header.
+   */
+  tone?: 'brand' | 'soft' | 'tinted';
+  /** The child's id and gender: show the same cartoon avatar as the child's card. */
+  kid?: { id: string; gender: 'ولد' | 'بنت' | null } | undefined;
   /** Short context line above the name (e.g. "ملف الطفل"). */
   eyebrow?: string;
   /** Real child facts only (age, gender, parent, …) — missing ones are simply left out. */
@@ -43,20 +54,35 @@ export function ChildHero({
   progress,
   actions,
   tone = 'brand',
+  kid,
 }: ChildHeroProps) {
   return (
     <header className={styles.hero} data-tone={tone}>
       <div className={styles.cover} aria-hidden="true" />
       <div className={styles.body}>
-        <Avatar name={name} size="xl" shape="circle" className={styles.avatar} />
+        {kid?.gender ? (
+          <KidAvatar
+            id={kid.id}
+            gender={kid.gender === 'بنت' ? 'girl' : 'boy'}
+            className={styles.kidAvatar}
+          />
+        ) : (
+          <Avatar name={name} size="xl" shape="circle" className={styles.avatar} />
+        )}
         <div className={styles.identity}>
           {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
           <h1 className={styles.name}>{name}</h1>
           {facts.length > 0 ? (
             <ul className={styles.facts} aria-label="بيانات الطفل">
               {facts.map((fact) => (
-                <li key={fact.label} className={styles.fact}>
-                  <fact.icon aria-hidden="true" />
+                <li key={fact.label} className={styles.fact} data-gender={fact.gender}>
+                  {fact.gender ? (
+                    <span aria-hidden="true" className={styles.symbol}>
+                      {GENDER_SYMBOL[fact.gender]}
+                    </span>
+                  ) : (
+                    <fact.icon aria-hidden="true" />
+                  )}
                   {fact.label}
                 </li>
               ))}

@@ -1,29 +1,130 @@
-.shortcuts {
+.tab {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-8);
 }
 
-.grid {
-  display: grid;
-  gap: var(--space-5);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-}
-
-.card {
+.section {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
-.cardTitle {
-  margin: 0;
-  font-size: var(--font-size-lg);
-}
-
-.cardText {
+.muted {
   margin: 0;
   color: var(--color-text-secondary);
+}
+
+/* ── Newest accounts ─────────────────────────────────── */
+.users {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.user {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.user:hover {
+  border-color: var(--color-primary-border-hover);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.user:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.userName {
+  overflow: hidden;
+  font-weight: var(--font-weight-extrabold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.email {
+  align-self: flex-start; /* LTR text anchored to the row's inline-start */
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  grid-column: 2 / -1;
+  grid-row: 2;
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.date svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.chevron {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  color: var(--color-text-secondary);
+  grid-column: 3;
+  grid-row: 1;
+}
+
+@media (min-width: 48rem) {
+  .user {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .userMeta {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+
+  .chevron {
+    grid-column: 4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user {
+    transition: none;
+  }
 }

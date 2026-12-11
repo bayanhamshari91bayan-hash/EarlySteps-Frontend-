@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { routes } from '@/app/router/routes';
 import { getAreaPaths } from '@/constants/routes';
@@ -20,10 +21,19 @@ describe('ChildAssessmentPage — Admin (client revision 2026-11)', () => {
     expect(
       screen.getByRole('progressbar', { name: 'النتيجة العامة للتقييم المبدئي' }),
     ).toHaveAttribute('aria-valuenow', '50');
-    const categories = screen.getByRole('list', { name: 'النتيجة حسب التصنيف' });
+    // A table of the categories; the eye opens a category's answers (client revision 2026-12-11).
+    const categories = screen.getByRole('table', { name: 'النتيجة حسب التصنيف' });
     expect(within(categories).getAllByRole('progressbar').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/إجابة صحيحة|إجابة غير صحيحة/)).not.toBeInTheDocument();
+    const eye = within(categories).getByRole('button', { name: 'عرض إجابات الحروف والقراءة' });
+    await userEvent.click(eye);
+    expect(eye).toHaveAttribute('aria-expanded', 'true');
     // Every question with the child's answer and the verdict.
     expect(screen.getAllByText(/إجابة صحيحة|إجابة غير صحيحة/).length).toBeGreaterThan(0);
+    // A ready test's saved answers under it (backend change 2026-12-11).
+    const testAnswers = screen.getByRole('list', { name: 'إجابات «اختبار الحروف 2»' });
+    expect(within(testAnswers).getByText('اختر الحرف «س»')).toBeInTheDocument();
+    expect(within(testAnswers).getByText('ش')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'رجوع' })).toHaveAttribute('href', '/admin/users');
   });
 
@@ -32,5 +42,23 @@ describe('ChildAssessmentPage — Admin (client revision 2026-11)', () => {
     renderWithRouter(routes, getAreaPaths('Admin').childAssessment(REEM));
 
     expect(await screen.findByText('لم يكتمل التقييم الأولي بعد.')).toBeInTheDocument();
+  });
+});
+
+describe('ChildAssessmentPage — Specialist → report (client revision 2026-12-11)', () => {
+  it('links from the result to writing the report, which opens the reports section', async () => {
+    signInAs('Specialist');
+    const paths = getAreaPaths('Specialist');
+    renderWithRouter(routes, paths.childAssessment(YOUSEF));
+
+    const cta = await screen.findByRole('link', { name: 'اذهب إلى التقرير' });
+    expect(cta).toHaveAttribute('href', `${paths.childProfile(YOUSEF)}?tab=reports`);
+    expect(screen.getByRole('link', { name: 'كتابة التقرير' })).toBeInTheDocument();
+
+    await userEvent.click(cta);
+    expect(await screen.findByRole('tab', { name: 'التقارير' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 });

@@ -76,23 +76,21 @@ describe('CategoriesPage', () => {
     const memory = within(categories).getByRole('link', { name: 'أنشطة التصنيف الذاكرة والتسلسل' });
     expect(await within(memory).findByText('ألعاب: 1')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('link', { name: 'الأنشطة والأسئلة' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'الألعاب' }));
-    await userEvent.click(
-      screen.getAllByRole('button', { name: 'إضافة لعبة' })[0] ?? document.body,
-    );
-    const dialog = screen.getByRole('dialog', { name: 'إضافة لعبة' });
-    await userEvent.type(within(dialog).getByLabelText(/عنوان النشاط/), 'لعبة جديدة');
-    await userEvent.type(within(dialog).getByLabelText(/المعرّف المختصر/), 'new-game');
-    await userEvent.selectOptions(within(dialog).getByLabelText(/^التصنيف/), 'الذاكرة والتسلسل');
+    // Client revision 2026-12-09: a category's tests are added from the category itself.
+    await userEvent.click(memory);
+    await userEvent.click(await screen.findByRole('button', { name: 'إضافة اختبار' }));
+    const dialog = screen.getByRole('dialog', { name: 'إضافة اختبار' });
+    await userEvent.type(within(dialog).getByLabelText(/عنوان النشاط/), 'اختبار جديد');
+    await userEvent.type(within(dialog).getByLabelText(/المعرّف المختصر/), 'new-test');
+    expect(within(dialog).getByLabelText(/^التصنيف/)).toHaveDisplayValue('الذاكرة والتسلسل');
     await userEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
-    await screen.findByRole('link', { name: 'لعبة جديدة' });
+    await screen.findByRole('link', { name: /اختبار جديد/ });
 
     await userEvent.click(screen.getByRole('link', { name: 'التصنيفات' }));
     const updated = within(await list()).getByRole('link', {
       name: 'أنشطة التصنيف الذاكرة والتسلسل',
     });
-    expect(await within(updated).findByText('ألعاب: 2')).toBeInTheDocument();
+    expect(await within(updated).findByText('اختبارات: 1')).toBeInTheDocument();
   });
 
   it('makes the whole category card a keyboard link to its activities', async () => {
@@ -139,7 +137,8 @@ describe('CategoriesPage', () => {
     renderContent(ADMIN_PATHS.categories);
     await list();
 
-    await userEvent.click(screen.getByRole('button', { name: 'تعديل التصنيف الأرقام والحساب' }));
+    await userEvent.click(screen.getByRole('button', { name: 'خيارات التصنيف الأرقام والحساب' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'تعديل التصنيف الأرقام والحساب' }));
     const dialog = screen.getByRole('dialog', { name: 'تعديل التصنيف' });
     const input = within(dialog).getByLabelText(/اسم التصنيف/);
     await userEvent.clear(input);
@@ -153,11 +152,13 @@ describe('CategoriesPage', () => {
     renderContent(ADMIN_PATHS.categories);
     await list();
 
-    await userEvent.click(screen.getByRole('button', { name: 'حذف التصنيف الذاكرة والتسلسل' }));
+    await userEvent.click(screen.getByRole('button', { name: 'خيارات التصنيف الذاكرة والتسلسل' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'حذف التصنيف الذاكرة والتسلسل' }));
     await userEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
     expect(screen.getByRole('heading', { name: 'الذاكرة والتسلسل' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'حذف التصنيف الذاكرة والتسلسل' }));
+    await userEvent.click(screen.getByRole('button', { name: 'خيارات التصنيف الذاكرة والتسلسل' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'حذف التصنيف الذاكرة والتسلسل' }));
     const confirm = screen.getByRole('dialog', { name: 'حذف التصنيف' });
     await userEvent.click(within(confirm).getByRole('button', { name: 'حذف' }));
 

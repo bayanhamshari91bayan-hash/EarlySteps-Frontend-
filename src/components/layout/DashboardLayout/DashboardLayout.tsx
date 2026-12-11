@@ -26,7 +26,14 @@ export interface DashboardLayoutProps {
   sidebarFooter?: ReactNode;
   /** False hides the Early Step logo in the sidebar and the mobile header (Parent area). */
   showBrand?: boolean;
+  /** Account menu shown in the top bar (desktop) and the mobile header (compact). */
+  accountMenu?: ReactNode;
+  accountMenuCompact?: ReactNode;
+  /** Visual tone of the area: each role has its own accent (navigation, header, user card). */
+  tone?: DashboardTone;
 }
+
+export type DashboardTone = 'admin' | 'specialist' | 'teacher' | 'parent';
 
 /**
  * App shell for role areas: sticky sidebar on the inline-start (right in RTL) from 64rem,
@@ -38,6 +45,9 @@ export function DashboardLayout({
   headerActions,
   sidebarFooter,
   showBrand = true,
+  tone = 'admin',
+  accountMenu,
+  accountMenuCompact,
 }: DashboardLayoutProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const drawerId = useId();
@@ -46,7 +56,7 @@ export function DashboardLayout({
   };
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-tone={tone}>
       <a
         className="skip-link"
         href="#main-content"
@@ -71,6 +81,7 @@ export function DashboardLayout({
         {showBrand ? <BrandMark /> : <span className={styles.mobileTitle}>{user?.name}</span>}
         <div className={styles.mobileHeaderActions}>
           {headerActions}
+          {accountMenuCompact}
           <IconButton
             label={LABELS.openMenu}
             icon={Menu}
@@ -95,11 +106,14 @@ export function DashboardLayout({
         />
       </MobileNavDrawer>
 
-      <main id="main-content" className={styles.main} tabIndex={-1}>
-        <div className={styles.content}>
-          <Outlet />
-        </div>
-      </main>
+      <div className={styles.column}>
+        {accountMenu ? <header className={styles.topBar}>{accountMenu}</header> : null}
+        <main id="main-content" className={styles.main} tabIndex={-1}>
+          <div className={styles.content}>
+            <Outlet />
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

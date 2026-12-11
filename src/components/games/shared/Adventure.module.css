@@ -1,0 +1,96 @@
+.guide,
+.board,
+.launch {
+  color: #262453;
+  background:
+    radial-gradient(circle at 8% 0%, #fff8ce 0 10%, transparent 11%),
+    linear-gradient(115deg, #d4f6ef, #edf1ff 60%, #ffe8ea);
+  border: 2px solid #c7d8ef;
+  border-radius: 24px;
+  padding: 12px;
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.guide,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-inline: 8px;
+}
+.guide strong {
+  font-size: 1.15rem;
+  flex: 1 1 9rem;
+}
+.guide small {
+  flex-basis: 100%;
+}
+.board {
+  text-align: center;
+}
+.board button,
+.guide button,
+.launch,
+.row li {
+  font: inherit;
+  font-weight: 800;
+  color: #302958;
+  background-color: white;
+  border: 2px solid #7465ad;
+  border-radius: 17px;
+  min-height: 52px;
+  min-width: 52px;
+  max-width: 100%;
+  padding: 9px 16px;
+  box-shadow: 0 3px #594891;
+  cursor: pointer;
+  margin: 4px;
+}
+.row li,
+.row button {
+  font-size: 1.55rem;
+  min-height: 76px;
+  min-width: min(96px, 90%);
+  background: #fff1bd;
+  list-style-position: inside;
+}
+.row li {
+  cursor: default;
+}
+.row button:nth-child(even) {
+  background: #bcf2e4;
+}
+.board button:disabled {
+  opacity: 0.65;
+  box-shadow: none;
+  cursor: default;
+}
+.board button:focus-visible,
+.guide button:focus-visible,
+.launch:focus-visible {
+  outline: 4px solid #154db3;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide svg {
+    animation: hello 0.45s ease-out;
+  }
+  .board button:active,
+  .guide button:active {
+    transform: translateY(2px);
+  }
+}
+@keyframes hello {
+  from {
+    transform: rotate(-16deg) scale(0.8);
+  }
+}
+.thumb {
+  display: block;
+  margin: auto;
+  inline-size: 4rem;
+  block-size: 4rem;
+  object-fit: contain;
+}

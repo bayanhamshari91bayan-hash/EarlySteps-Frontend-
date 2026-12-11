@@ -1,0 +1,99 @@
+/* One category's content (client revision 2026-12-09): tests, then games, then ready games. */
+
+.block {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.none {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* «الكل / الاختبارات / الألعاب»: large coloured switch, «الكل» by default. */
+.filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.filterButton {
+  --tone: var(--color-primary-strong);
+  --tone-soft: var(--color-primary-soft);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 3.5rem;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--tone-soft);
+  border-radius: var(--radius-lg);
+  background: var(--tone-soft);
+  color: var(--tone);
+  font: inherit;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
+}
+
+.filterButton[data-tone='game'] {
+  --tone: var(--color-violet-strong);
+  --tone-soft: var(--color-violet-soft);
+}
+
+.filterButton svg {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+}
+
+.filterButton:hover {
+  border-color: var(--tone);
+}
+
+.filterButton[aria-pressed='true'] {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: var(--color-on-primary);
+}
+
+.filterButton:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.filterCount {
+  min-inline-size: 1.75rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--tone);
+  font-size: var(--font-size-sm);
+  line-height: 1.75rem;
+}
+
+@media (max-width: 40rem) {
+  .filterButton {
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--font-size-md);
+  }
+}

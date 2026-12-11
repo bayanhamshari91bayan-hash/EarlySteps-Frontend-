@@ -1,3 +1,5 @@
+import { useCarry } from '@/components/games/shared/useCarry';
+import { Guide } from '@/components/games/shared/Adventure';
 import { mediaKeys } from '@/services/media/localMedia';
 import type { ReactNode, Ref } from 'react';
 
@@ -9,6 +11,7 @@ import type { GameQuestion, GameTemplate } from '../types';
 import styles from './Game.module.css';
 
 export interface GameStageProps {
+  selection?: readonly string[];
   template: GameTemplate;
   question: GameQuestion;
   index: number;
@@ -26,6 +29,7 @@ export interface GameStageProps {
  * image from the server), a short instruction, the challenge and the controls.
  */
 export function GameStage({
+  selection = [],
   template,
   question,
   index,
@@ -34,12 +38,18 @@ export function GameStage({
   children,
   footer,
 }: GameStageProps) {
+  const carry = useCarry();
   const Icon = template.icon;
   const instruction = template.questionTypes.includes(question.type)
     ? template.instruction
     : CHOICE_HINTS[question.type];
   return (
-    <section className={styles.stage} data-tone={template.tone} aria-label={template.name}>
+    <section
+      {...carry}
+      className={styles.stage}
+      data-tone={template.tone}
+      aria-label={template.name}
+    >
       <header className={styles.stageHead}>
         <span className={styles.stageIcon} aria-hidden="true">
           <Icon />
@@ -49,6 +59,7 @@ export function GameStage({
           <p className={styles.stagePurpose}>{template.purpose}</p>
         </div>
       </header>
+      <Guide instruction={instruction} stars={index} />
       <QuestionProgress current={index + 1} total={total} noun="المستوى" />
       <div className={styles.prompt}>
         <h2 ref={promptRef} tabIndex={-1} className={styles.promptText}>
@@ -61,6 +72,16 @@ export function GameStage({
           className={styles.promptImage}
         />
         <p className={styles.instruction}>{instruction}</p>
+      </div>
+      <div className="es-dock" data-dock="answer">
+        <b aria-hidden="true">🎒</b>{' '}
+        {selection.length
+          ? selection.map((id, i) => (
+              <span key={id}>
+                {question.options.find((o) => o.id === id && o.text)?.text ?? String(i + 1)}
+              </span>
+            ))
+          : 'اسحب اختيارك هنا أو المسه'}
       </div>
       {children}
       <div className={styles.footer}>{footer}</div>

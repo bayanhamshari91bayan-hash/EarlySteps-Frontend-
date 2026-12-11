@@ -1,3 +1,4 @@
+import { configure } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { clearLocalMedia } from '@/services/media/localMedia';
 import { clearQuestionContent } from '@/services/api/questionContentCache';
@@ -44,3 +45,6 @@ if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
     this.dispatchEvent(new Event('close'));
   };
 }
+
+// Lazy role routes can take longer than one second on a cold transform cache.
+configure({ asyncUtilTimeout: 4000 });

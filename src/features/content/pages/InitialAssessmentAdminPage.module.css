@@ -1,0 +1,523 @@
+/* Initial assessment (client revision 2026-12-09): 1. choose categories, 2. choose activities. */
+
+.muted {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.none {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Summary */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: linear-gradient(135deg, var(--color-primary-soft), var(--color-surface));
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+.summaryValue {
+  color: var(--color-primary-strong);
+  font-size: var(--font-size-2xl);
+  line-height: 1.1;
+}
+
+/* Steps */
+.step {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.stepHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.stepNumber {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.stepTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-xl);
+}
+
+/* Tones shared by category cards and blocks */
+.choice,
+.tab,
+.categoryBlock {
+  --tone: var(--color-info);
+  --tone-strong: var(--color-info-strong);
+  --tone-soft: var(--color-info-soft);
+}
+
+.choice[data-tone='letters'],
+.tab[data-tone='letters'],
+.categoryBlock[data-tone='letters'] {
+  --tone: var(--color-primary);
+  --tone-strong: var(--color-primary-strong);
+  --tone-soft: var(--color-primary-soft);
+}
+
+.choice[data-tone='reading'],
+.tab[data-tone='reading'],
+.categoryBlock[data-tone='reading'] {
+  --tone: var(--color-success);
+  --tone-strong: var(--color-success-strong);
+  --tone-soft: var(--color-success-soft);
+}
+
+.choice[data-tone='math'],
+.tab[data-tone='math'],
+.categoryBlock[data-tone='math'] {
+  --tone: var(--color-warning);
+  --tone-strong: var(--color-warning-strong);
+  --tone-soft: var(--color-warning-soft);
+}
+
+.choice[data-tone='thinking'],
+.tab[data-tone='thinking'],
+.categoryBlock[data-tone='thinking'] {
+  --tone: var(--color-violet);
+  --tone-strong: var(--color-violet-strong);
+  --tone-soft: var(--color-violet-soft);
+}
+
+/* Step 1: category choice cards */
+.categoryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categoryGrid > li {
+  display: grid;
+}
+
+/* Every card the same height, whatever the length of the name (client revision 2026-12-09). */
+.choice {
+  position: relative;
+  block-size: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 6rem;
+  padding: var(--space-4);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+
+.choice:hover {
+  border-color: var(--tone);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.choice[data-selected='true'] {
+  border-color: var(--tone);
+  background: var(--tone-soft);
+}
+
+.choice:has(.choiceInput:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.choiceInput {
+  flex-shrink: 0;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  margin: 0;
+  accent-color: var(--tone-strong);
+  cursor: pointer;
+}
+
+.choiceIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--radius-sm);
+  background: var(--tone);
+  color: var(--color-text-on-dark);
+}
+
+.choiceIcon svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.choiceText {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.choiceName {
+  font-weight: var(--font-weight-bold);
+}
+
+.choiceState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.choiceState svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.choice[data-selected='true'] .choiceState {
+  color: var(--tone-strong);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Step 2: switch */
+.filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.filterButton {
+  --tone: var(--color-primary-strong);
+  --tone-soft: var(--color-primary-soft);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 3.25rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--tone-soft);
+  border-radius: var(--radius-lg);
+  background: var(--tone-soft);
+  color: var(--tone);
+  font: inherit;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.filterButton[data-tone='game'] {
+  --tone: var(--color-violet-strong);
+  --tone-soft: var(--color-violet-soft);
+}
+
+.filterButton svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.filterButton:hover {
+  border-color: var(--tone);
+}
+
+.filterButton[aria-pressed='true'] {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: var(--color-on-primary);
+}
+
+.filterButton:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Step 2: one chosen category at a time */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--tone-soft);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--tone-strong);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.tab svg {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+}
+
+.tab:hover {
+  border-color: var(--tone);
+}
+
+.tab[aria-pressed='true'] {
+  border-color: var(--tone-strong);
+  background: var(--tone-strong);
+  color: var(--color-text-on-dark);
+}
+
+.tab:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Step 2: the chosen category's block */
+.categoryList {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categoryBlock {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-block-start: 4px solid var(--tone);
+  border-radius: var(--radius-card);
+  background: linear-gradient(180deg, var(--tone-soft), var(--color-surface) 6rem);
+}
+
+.categoryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.categoryIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--tone);
+  color: var(--color-text-on-dark);
+}
+
+.categoryIcon svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.categoryTitle {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.chosenCount {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--tone-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.activityGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity {
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  transition: border-color var(--duration-fast) ease;
+}
+
+.activity[data-selected='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.activity[data-type='game'][data-selected='true'] {
+  border-color: var(--color-violet);
+  background: var(--color-violet-soft);
+}
+
+.activityInner {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.activityHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.activityIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
+.activity[data-type='game'] .activityIcon {
+  background: var(--color-violet-soft);
+  color: var(--color-violet-strong);
+}
+
+.activityIcon svg {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+
+.activityIcon img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.activityTitle {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.activityMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.readyGames {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+}
+
+.readyTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--tone-strong);
+  font-weight: var(--font-weight-bold);
+}
+
+.readyTitle svg {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+
+.questions summary {
+  color: var(--color-primary-strong);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.questionList {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.questionNumber {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
+}
+
+.questionText {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+@media (max-width: 40rem) {
+  .summary,
+  .filter {
+    gap: var(--space-2);
+  }
+
+  .summaryValue {
+    font-size: var(--font-size-xl);
+  }
+
+  .filterButton {
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--font-size-md);
+  }
+}

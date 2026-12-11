@@ -2,7 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/services/api/queryKeys';
 
-import { completeAssessment, startAssessment, submitAnswer } from './assessmentApi';
+import {
+  completeAssessment,
+  startAssessment,
+  submitAnswer,
+  submitGameResult,
+} from './assessmentApi';
 
 /* Each call changes server state, so they are mutations (never fired on page load). */
 
@@ -12,6 +17,10 @@ export function useStartAssessment() {
 
 export function useSubmitAnswer() {
   return useMutation({ mutationFn: submitAnswer });
+}
+
+export function useSubmitGameResult() {
+  return useMutation({ mutationFn: submitGameResult });
 }
 
 export function useCompleteAssessment() {

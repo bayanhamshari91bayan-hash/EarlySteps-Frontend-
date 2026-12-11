@@ -86,7 +86,11 @@ export function AssessmentOverview({
         </table>
       </div>
       {category ? (
-        <AssessmentResultView result={{ ...result, categories: [category] }} isExpanded />
+        <AssessmentResultView
+          result={{ ...result, categories: [category] }}
+          isExpanded
+          showSummary={false}
+        />
       ) : null}
     </DashboardPanel>
   );

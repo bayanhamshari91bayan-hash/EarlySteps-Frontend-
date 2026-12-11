@@ -153,3 +153,21 @@
   justify-content: center;
   gap: var(--space-3);
 }
+.train {
+  padding: 16px 8px 24px;
+  background: linear-gradient(
+    #fff0cd 80%,
+    #986446 81% 84%,
+    #ffc792 85% 91%,
+    #986446 92% 95%,
+    #fff0cd 96%
+  );
+  border-radius: 24px;
+}
+.wagon {
+  border-radius: 14px 14px 20px 20px;
+  box-shadow: 0 6px #a15434;
+}
+.card {
+  box-shadow: 0 5px #bd8052;
+}

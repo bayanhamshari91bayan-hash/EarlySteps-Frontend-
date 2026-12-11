@@ -1,0 +1,54 @@
+.board {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-3);
+}
+
+.slot {
+  min-block-size: 9rem;
+  cursor: pointer;
+}
+
+.slotLabel {
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-text-secondary);
+}
+
+.slotWord {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-family-display);
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  font-weight: var(--font-weight-black);
+}
+
+.slotGap {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2.5rem;
+  padding: 0 var(--space-1);
+  border-block-end: 3px dashed var(--color-primary);
+  color: var(--color-text-secondary);
+}
+
+.slotGapFilled {
+  border-block-end-color: transparent;
+  color: var(--color-violet-strong);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.tile {
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
+}

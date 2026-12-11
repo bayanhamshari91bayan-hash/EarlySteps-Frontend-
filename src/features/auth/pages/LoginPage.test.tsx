@@ -72,6 +72,10 @@ describe('LoginPage', () => {
 
     await fillAndSubmit('teacher@demo.test', MOCK_PASSWORD);
 
+    // A short success dialog appears first, then the role area opens.
+    expect(
+      await screen.findByRole('heading', { name: 'تم تسجيل الدخول بنجاح!' }),
+    ).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'منطقة المعلم' })).toBeInTheDocument();
     const session = useSessionStore.getState().session;
     expect(session?.user).toEqual({
@@ -135,6 +139,7 @@ describe('LoginPage', () => {
       await screen.findByText('البريد الإلكتروني أو كلمة المرور غير صحيحة.'),
     ).toBeInTheDocument();
     expect(useSessionStore.getState().session).toBeNull();
+    expect(screen.queryByText('تم تسجيل الدخول بنجاح!')).not.toBeInTheDocument();
   });
 
   it('refuses an account whose role is unknown', async () => {

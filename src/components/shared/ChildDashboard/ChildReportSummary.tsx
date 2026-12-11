@@ -57,7 +57,12 @@ export function ChildReportSummary({ childId }: { childId: string }) {
   }
 
   return (
-    <DashboardPanel id="child-report-title" title="تقرير الأخصائي" icon={FileText} iconTone="success">
+    <DashboardPanel
+      id="child-report-title"
+      title="تقرير الأخصائي"
+      icon={FileText}
+      iconTone="success"
+    >
       {body}
     </DashboardPanel>
   );

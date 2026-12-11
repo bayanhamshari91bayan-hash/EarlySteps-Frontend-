@@ -1,4 +1,4 @@
-import type { AxiosInstance } from 'axios';
+import { isAxiosError, type AxiosInstance } from 'axios';
 
 import { getEnv } from '@/config/env';
 import { normalizeError } from '@/services/http/apiError';
@@ -43,7 +43,10 @@ export function setupInterceptors(client: AxiosInstance): void {
       const appError = normalizeError(error);
 
       if (appError.status === HTTP_STATUS.UNAUTHORIZED) {
-        authHooks?.onUnauthorized();
+        // A late response from an earlier login must not end the current session.
+        const current = authHooks?.getAccessToken();
+        const sent = isAxiosError(error) ? error.config?.headers.Authorization : undefined;
+        if (!current || sent === 'Bearer ' + current) authHooks?.onUnauthorized();
       }
 
       return Promise.reject(appError);

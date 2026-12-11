@@ -1,0 +1,102 @@
+.studio {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
+.speaker {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  min-inline-size: 12rem;
+  padding: var(--space-4);
+  border-radius: 50% / 40%;
+  background: #312e81;
+  color: #e0e7ff;
+}
+
+.speakerOn {
+  box-shadow: 0 0 0 8px rgb(99 102 241 / 0.35);
+}
+
+.speakerIcon {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+}
+
+.caption {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+}
+
+.dots {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.dot {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.dotOn {
+  background: currentColor;
+}
+
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answerSlot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 5.5rem;
+  min-block-size: 5.5rem;
+  padding: var(--space-1);
+  border: 3px dashed rgb(51 65 85 / 0.3);
+  border-radius: var(--radius-card);
+  background: rgb(255 255 255 / 0.7);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.answerFilled {
+  border-style: solid;
+  border-color: var(--color-primary);
+}
+
+.answerNumber {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 6px;
+  font-size: var(--font-size-sm);
+}
+
+.answerSlot svg {
+  inline-size: 3rem;
+  block-size: 3rem;
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.digit {
+  font-size: 2.5rem;
+  font-weight: var(--font-weight-black);
+  line-height: 1;
+}

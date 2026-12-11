@@ -46,7 +46,7 @@
 }
 
 .brand {
-  background: var(--gradient-brand);
+  background: var(--gradient-role, var(--gradient-brand));
 }
 
 .violet {
@@ -112,4 +112,88 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-block-start: var(--space-3);
+}
+
+/* Light mint banner, the Specialist area's colour (client revision 2026-12-10): dark teal text on a
+   soft background, like the Parent's lavender banner. */
+.mint {
+  background: linear-gradient(100deg, #d5f5ec 0%, #e8faf5 55%, #d9f1f7 100%);
+  color: #0b4f4a;
+  box-shadow: var(--shadow-card);
+}
+
+.mint::before,
+.mint::after {
+  background: rgb(20 184 166 / 0.18);
+}
+
+.mint .eyebrow {
+  background: var(--color-surface);
+  color: #0f766e;
+}
+
+.mint .overline {
+  color: #0f766e;
+  opacity: 1;
+}
+
+.mint .subtitle {
+  color: #1f5f59;
+  opacity: 1;
+}
+
+/* Banner links (e.g. «كل الأطفال») turn solid teal on the light background. */
+.mint .actions a {
+  border-color: transparent;
+  background: #0f766e;
+  color: var(--color-text-on-dark);
+}
+
+.mint .actions a:hover {
+  background: #115e59;
+}
+
+.mint .actions a:focus-visible {
+  outline-color: #0f766e;
+}
+
+/* Light sky banner, the Teacher area's colour (client revision 2026-12-10). */
+.sky {
+  background: linear-gradient(100deg, #d6ecfb 0%, #e9f5fd 55%, #dceffa 100%);
+  color: #0c3d5e;
+  box-shadow: var(--shadow-card);
+}
+
+.sky::before,
+.sky::after {
+  background: rgb(14 165 233 / 0.18);
+}
+
+.sky .eyebrow {
+  background: var(--color-surface);
+  color: #0369a1;
+}
+
+.sky .overline {
+  color: #0369a1;
+  opacity: 1;
+}
+
+.sky .subtitle {
+  color: #1e4f70;
+  opacity: 1;
+}
+
+.sky .actions a {
+  border-color: transparent;
+  background: #0369a1;
+  color: var(--color-text-on-dark);
+}
+
+.sky .actions a:hover {
+  background: #075985;
+}
+
+.sky .actions a:focus-visible {
+  outline-color: #0369a1;
 }

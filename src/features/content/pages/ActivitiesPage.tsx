@@ -13,6 +13,7 @@ import { normalizeActivityType, type ActivityType } from '@/services/api/activit
 
 import { useActivities, useCategories, useDeleteActivity } from '../api/contentQueries';
 import { ActivityFormDialog } from '../components/ActivityFormDialog';
+import { domainForCategory } from '../components/categoryDomain';
 import { GameTemplatesSection } from '../components/GameTemplatesSection';
 import styles from '../components/content.module.css';
 import { ContentPage } from '../components/ContentPage';
@@ -73,7 +74,8 @@ function groupByCategory(
 
 /**
  * Admin activities per type (`?type=test|game`): tests and games are two real content types, each
- * grouped under its category (or filtered to one category).
+ * grouped under its category (or filtered to one category). 2026-12-09: a category card opens this
+ * page filtered to it; the ready games shown are that category's, and «إضافة» preselects it.
  */
 export function ActivitiesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -88,6 +90,11 @@ export function ActivitiesPage() {
   const activities = activitiesQuery.data ?? [];
   const groups = groupByCategory(activities, categories);
   const canCreate = categories.length > 0;
+  const selectedCategory = categories.find((category) => category.id === categoryId);
+  const domain = domainForCategory(selectedCategory?.name);
+  // Ready games: all of them, or only those of the chosen category (none for a category that is
+  // not one of the game groups).
+  const showTemplates = type === 'game' && canCreate && (!categoryId || domain !== null);
   const openCreate = () => {
     setEditing({ mode: 'create' });
   };
@@ -159,7 +166,8 @@ export function ActivitiesPage() {
       <QueryStatus
         isLoading={activitiesQuery.isPending}
         error={activitiesQuery.error}
-        isEmpty={activities.length === 0}
+        // Games (client revision 2026-12-09): no empty box, the ready games below take its place.
+        isEmpty={activities.length === 0 && !showTemplates}
         emptyTitle={
           type === 'game'
             ? 'لا توجد ألعاب مضافة حالياً'
@@ -181,8 +189,9 @@ export function ActivitiesPage() {
           : {})}
         onRetry={() => void activitiesQuery.refetch()}
       />
-      {type === 'game' && canCreate ? (
+      {showTemplates ? (
         <GameTemplatesSection
+          domain={domain ?? undefined}
           onCreate={(template) => {
             setEditing({ mode: 'create', template });
           }}
@@ -281,6 +290,7 @@ export function ActivitiesPage() {
           activity={editing.mode === 'edit' ? editing.activity : null}
           categories={categories}
           initialTemplate={editing.mode === 'create' ? editing.template : undefined}
+          initialCategoryId={editing.mode === 'create' ? categoryId : undefined}
           onClose={() => {
             setEditing(null);
           }}

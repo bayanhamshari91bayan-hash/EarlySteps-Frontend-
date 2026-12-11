@@ -23,6 +23,7 @@
     "noUnusedParameters": true,
     "useUnknownInCatchVariables": true,
 
+    // "ignoreDeprecations": "6.0",//Hides the support discontinuation warning
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]

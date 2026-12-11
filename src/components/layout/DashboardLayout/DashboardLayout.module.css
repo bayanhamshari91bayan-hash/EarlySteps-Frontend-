@@ -1,5 +1,48 @@
 .shell {
+  --tone: var(--role-admin);
+  --tone-soft: var(--role-admin-soft);
+  --gradient-role: var(--gradient-brand);
+  /* One sky palette across the Teacher area (client revision 2026-12-11), like the Parent's violet. */
+  --color-primary: #0ea5e9;
+  --color-primary-strong: #0369a1;
+  --color-primary-strong-hover: #075985;
+  --color-primary-soft: #e0f2fe;
+  --color-primary-soft-hover: #bae6fd;
+  --color-primary-soft-text: #075985;
+  --color-primary-border-hover: rgb(14 165 233 / 0.4);
+
   min-block-size: 100dvh;
+  background:
+    radial-gradient(60rem 30rem at 100% -10%, var(--tone-soft), transparent 70%),
+    var(--color-background);
+}
+
+/* Each role area has its own accent (navigation, header, user card) — same layout everywhere. */
+.shell[data-tone='specialist'] {
+  --tone: var(--role-specialist);
+  --tone-soft: var(--role-specialist-soft);
+  --gradient-role: var(--gradient-banner-teal);
+}
+
+.shell[data-tone='teacher'] {
+  --tone: var(--role-teacher);
+  --tone-soft: var(--role-teacher-soft);
+  --gradient-role: var(--gradient-brand);
+}
+
+/* Parent area: one violet palette everywhere (client revision 2026-12-10) — buttons, links,
+   soft surfaces and banners inside the area take the violet instead of the indigo brand. */
+.shell[data-tone='parent'] {
+  --tone: var(--role-parent);
+  --tone-soft: var(--role-parent-soft);
+  --gradient-role: var(--gradient-banner-violet);
+  --color-primary: #8b5cf6;
+  --color-primary-strong: #6d28d9;
+  --color-primary-strong-hover: #5b21b6;
+  --color-primary-soft: #f3efff;
+  --color-primary-soft-hover: #e9e2fd;
+  --color-primary-soft-text: #4c2fa8;
+  --color-primary-border-hover: rgb(139 92 246 / 0.4);
 }
 
 /* ── Desktop sidebar (≥ 64rem) — inline-start = right side in RTL ── */
@@ -20,6 +63,7 @@
     block-size: 100dvh;
     border-inline-end: 1px solid var(--color-border);
     background: var(--color-surface);
+    box-shadow: inset 0 4px 0 var(--tone);
   }
 }
 
@@ -35,8 +79,11 @@
   min-block-size: var(--layout-header-height);
   padding-inline: var(--space-4);
   border-block-end: 1px solid var(--color-border);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-xs);
+  background: rgb(255 255 255 / 0.92);
+  box-shadow:
+    inset 0 3px 0 var(--tone),
+    var(--shadow-xs);
+  backdrop-filter: blur(8px);
 }
 
 .mobileHeaderActions {
@@ -48,6 +95,35 @@
 @media (min-width: 64rem) {
   .mobileHeader {
     display: none;
+  }
+}
+
+/* ── Desktop top bar with the account menu (≥ 64rem) ── */
+.column {
+  min-inline-size: 0;
+}
+
+.topBar {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .topBar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    block-size: var(--layout-header-height);
+    padding-inline: var(--space-8);
+    border-block-end: 1px solid var(--color-border);
+    background: rgb(255 255 255 / 0.92);
+    /* Continues the sidebar's coloured top line. */
+    box-shadow: inset 0 4px 0 var(--tone);
+    backdrop-filter: blur(8px);
   }
 }
 
@@ -86,6 +162,12 @@
   max-inline-size: var(--layout-content-max-width);
   margin-inline: auto;
   animation: page-in var(--duration-base) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
 }
 
 @keyframes page-in {

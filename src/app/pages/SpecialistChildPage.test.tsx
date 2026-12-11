@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
@@ -33,6 +33,11 @@ function optionsAfter(container: HTMLElement, label: string): string[] {
   return within(line)
     .getAllByRole('listitem')
     .map((item) => item.textContent);
+}
+
+/** The saved report is shown read-only; its pencil icon opens the form (2026-12-10). */
+async function editReport() {
+  await userEvent.click(await screen.findByRole('button', { name: 'تعديل التقرير' }));
 }
 
 describe('Specialist child file — client revision 2026-11', () => {
@@ -94,12 +99,20 @@ describe('Specialist child file — client revision 2026-11', () => {
     expect(screen.queryByRole('link', { name: /ابدأ التقييم/ })).not.toBeInTheDocument();
   });
 
-  it('keeps the editable report in the reports section', async () => {
+  it('shows the saved report with edit and delete icons, and edits it in place (2026-12-10)', async () => {
     renderPage();
     await heading('يوسف');
     await openReports();
-    expect(await screen.findByLabelText(/عنوان التقرير/)).toHaveValue('تقرير متابعة');
+    expect(await screen.findByRole('heading', { name: 'تقرير متابعة' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'التوصيات' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/عنوان التقرير/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'حذف التقرير' })).toBeInTheDocument();
+
+    await editReport();
+    expect(screen.getByLabelText(/عنوان التقرير/)).toHaveValue('تقرير متابعة');
     expect(screen.getByRole('button', { name: 'حفظ التقرير' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'إلغاء' }));
+    expect(screen.getByRole('heading', { name: 'تقرير متابعة' })).toBeInTheDocument();
   });
 
   it('keeps teacher assignment, results and plan actions in the training-plan section', async () => {
@@ -111,7 +124,7 @@ describe('Specialist child file — client revision 2026-11', () => {
     // Availability wording: a completed test is done — no retry hint (client revision 2026-11).
     expect(within(table).getByText('مكتمل')).toBeInTheDocument();
     expect(within(table).queryByText(/إعادة فتحه للتدريب/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'إضافة نشاط' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إضافة أنشطة' })).toBeInTheDocument();
     expect(screen.getByText('المعلم المسؤول: أ. سارة خالد')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^ابدأ/ })).not.toBeInTheDocument();
   });
@@ -121,7 +134,7 @@ describe('Specialist child file — client revision 2026-11', () => {
     await heading('نور');
     await openPlan();
     expect(await screen.findByText(PLAN_AFTER_ASSESSMENT)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'إضافة نشاط' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إضافة أنشطة' })).not.toBeInTheDocument();
   });
 
   it('opens the full assessment details from the initial assessment section', async () => {
@@ -149,6 +162,22 @@ describe('Specialist child file — client revision 2026-11', () => {
     expect(within(notes).queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('deletes the report after confirmation, leaving an empty form (client revision 2026-12-10)', async () => {
+    renderPage();
+    await heading('يوسف');
+    await openReports();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'حذف التقرير' }));
+    const dialog = screen.getByRole('dialog', { name: 'حذف التقرير' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'حذف' }));
+
+    expect(await screen.findByText('تم حذف التقرير')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByLabelText(/عنوان التقرير/)).toHaveValue('');
+    });
+    expect(screen.queryByRole('button', { name: 'حذف التقرير' })).not.toBeInTheDocument();
+  });
+
   it('saves edits to the existing report with the real report fields', async () => {
     let saved: FormData | null = null;
     server.use(
@@ -160,6 +189,7 @@ describe('Specialist child file — client revision 2026-11', () => {
     renderPage();
     await heading('يوسف');
     await openReports();
+    await editReport();
     const title = await screen.findByLabelText(/عنوان التقرير/);
     await userEvent.clear(title);
     await userEvent.type(title, 'تقرير محدث');
@@ -202,6 +232,7 @@ describe('Specialist child file — client revision 2026-11', () => {
     renderPage();
     await heading('يوسف');
     await openReports();
+    await editReport();
     const title = await screen.findByLabelText(/عنوان التقرير/);
     await userEvent.clear(title);
     await userEvent.type(title, 'مسودة التقرير');
@@ -214,6 +245,7 @@ describe('Specialist child file — client revision 2026-11', () => {
     renderPage();
     await heading('يوسف');
     await openReports();
+    await editReport();
     const title = await screen.findByLabelText(/عنوان التقرير/);
     await userEvent.clear(title);
     await userEvent.type(title, 'مسودة لم تحفظ');
@@ -281,6 +313,7 @@ describe('ChildAssessmentPage — the dedicated assessment page', () => {
       'aria-valuenow',
       '67',
     );
+    await userEvent.click(screen.getByRole('button', { name: 'عرض إجابات الرياضيات' }));
     expect(screen.getByText('2 من 3 إجابات صحيحة')).toBeInTheDocument();
     // Questions are shown directly on this page (not hidden behind «تفاصيل الأسئلة»).
     const questions = screen.getByRole('list', { name: 'أسئلة الرياضيات' });

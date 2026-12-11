@@ -29,3 +29,12 @@
   color: var(--color-primary-soft-text);
   font-weight: var(--font-weight-black);
 }
+.grid {
+  background: #352b68;
+  padding: 16px;
+  border-radius: 28px;
+}
+.cell {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #988fe0;
+}

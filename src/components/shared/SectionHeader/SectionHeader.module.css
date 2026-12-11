@@ -47,6 +47,11 @@
   color: var(--color-violet-strong);
 }
 
+.area {
+  background: var(--tone-soft, var(--color-primary-soft));
+  color: var(--tone, var(--color-primary-strong));
+}
+
 .title {
   font-size: var(--font-size-xl);
 }

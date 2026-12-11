@@ -1,0 +1,17 @@
+.scene {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.sceneArt {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.caption {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-snug);
+}

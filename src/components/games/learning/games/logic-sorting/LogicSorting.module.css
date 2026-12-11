@@ -1,0 +1,79 @@
+.defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  min-block-size: 5rem;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.glyph {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+}
+
+.boxesFour {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.box {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-block-size: 9rem;
+  padding: var(--space-3);
+  border-block-start: 10px solid #b45309;
+  background: #fef3c7;
+}
+
+.boxLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.boxLabel .glyph {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.boxItems {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.mini {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+
+.mini .glyph,
+.mini svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.mini span {
+  display: none;
+}

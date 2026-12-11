@@ -1,11 +1,11 @@
 /*
  * Server dashboards return a varying number of stats (4–5 observed), so columns fit the count:
- * every card at least 12rem wide, one row on desktop when they fit.
+ * every card at least 10.5rem wide (five fit on one row), one row on desktop when they fit.
  */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;

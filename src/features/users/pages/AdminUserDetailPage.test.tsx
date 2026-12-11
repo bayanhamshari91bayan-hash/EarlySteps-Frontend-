@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
@@ -29,26 +29,19 @@ describe('AdminUserDetailPage', () => {
     expect(screen.getByRole('heading', { name: 'ريم' })).toBeInTheDocument();
   });
 
-  it("shows each child's real initial-assessment result, or that it is not completed", async () => {
+  it('opens each child initial assessment from its card without showing the result there', async () => {
     renderDetail('u-parent');
     const list = await screen.findByRole('list', { name: 'أطفال ولي الأمر' });
 
-    const card = (name: string) => {
-      const item = within(list).getByRole('heading', { name }).closest('li');
-      if (!item) throw new Error('child card not found');
-      return item;
-    };
-    // Mock: يوسف completed the assessment (1 of 2 correct → 50 %); ريم has not.
-    await waitFor(() => {
-      expect(card('يوسف')).toHaveTextContent('نتيجة التقييم الأولي: 50%');
-    });
-    expect(await within(card('ريم')).findByText('لم يكتمل التقييم الأولي')).toBeInTheDocument();
-    // Client revision 2026-11: a completed result opens in full for the Admin.
-    expect(within(card('يوسف')).getByRole('link', { name: 'عرض نتيجة التقييم' })).toHaveAttribute(
+    const card = within(list).getByRole('heading', { name: 'يوسف' }).closest('li');
+    if (!card) throw new Error('child card not found');
+    // Client revision 2026-12-10: the result is only on the assessment page.
+    expect(card).not.toHaveTextContent('نتيجة التقييم');
+    expect(within(card).getByRole('link', { name: 'التقييم الأولي لـ يوسف' })).toHaveAttribute(
       'href',
       '/admin/children/c0000000-0000-4000-8000-000000000001/assessment',
     );
-    expect(within(card('ريم')).queryByRole('link', { name: 'عرض نتيجة التقييم' })).toBeNull();
+    expect(within(card).getByText('له أخصائي')).toBeInTheDocument();
   });
 
   it('assigns a specialist to one child with the + action (one-child request)', async () => {

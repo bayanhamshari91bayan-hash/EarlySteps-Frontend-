@@ -4,12 +4,12 @@ import {
   FileText,
   LayoutDashboard,
   MessageSquareText,
+  PenLine,
   Target,
   UserX,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Tabs } from '@/components/ui/Tabs';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 
 import {
   AssessmentPlanGate,
@@ -22,6 +22,7 @@ import { ErrorState } from '@/components/shared/ErrorState';
 import { LoadingState } from '@/components/shared/LoadingState';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 import { Button, getButtonClassName } from '@/components/ui/Button';
+import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import { AssessmentOverview, childFacts, TeacherFeedbackPanel } from '@/features/children';
 import { ChildReportEditor } from '@/features/reports';
 import { SpecialistPlanEditor, useSpecialistPlan } from '@/features/training-plans';
@@ -35,12 +36,17 @@ import styles from './ChildDashboardPage.module.css';
 
 type SpecialistTab = 'overview' | 'assessment' | 'plan' | 'notes' | 'reports';
 
-const TABS: readonly { value: SpecialistTab; label: string }[] = [
-  { value: 'overview', label: 'نظرة عامة' },
-  { value: 'assessment', label: 'التقييم المبدئي' },
-  { value: 'plan', label: 'الخطة التدريبية' },
-  { value: 'notes', label: 'ملاحظات المعلم' },
-  { value: 'reports', label: 'التقارير' },
+/** `?tab=reports` opens a section directly (e.g. «كتابة التقرير» on the assessment result page). */
+function tabFrom(value: string | null): SpecialistTab {
+  return TABS.find((item) => item.value === value)?.value ?? 'overview';
+}
+
+const TABS: readonly TabItem<SpecialistTab>[] = [
+  { value: 'overview', label: 'نظرة عامة', icon: <LayoutDashboard aria-hidden="true" /> },
+  { value: 'assessment', label: 'التقييم المبدئي', icon: <ClipboardCheck aria-hidden="true" /> },
+  { value: 'plan', label: 'الخطة التدريبية', icon: <Target aria-hidden="true" /> },
+  { value: 'notes', label: 'ملاحظات المعلم', icon: <MessageSquareText aria-hidden="true" /> },
+  { value: 'reports', label: 'التقارير', icon: <FileText aria-hidden="true" /> },
 ];
 
 /**
@@ -51,7 +57,8 @@ const TABS: readonly { value: SpecialistTab; label: string }[] = [
  */
 export function SpecialistChildPage() {
   const { childId = '' } = useParams();
-  const [tab, setTab] = useState<SpecialistTab>('overview');
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<SpecialistTab>(() => tabFrom(searchParams.get('tab')));
   const { paths } = useRoleArea();
   const children = useChildrenForRole('Specialist');
   const child = children.data?.find((item) => item.id === childId);
@@ -97,6 +104,8 @@ export function SpecialistChildPage() {
       <>
         <ChildHero
           name={child.fullName}
+          tone="tinted"
+          kid={{ id: child.id, gender: child.gender }}
           eyebrow="متابعة الطفل والخطة التدريبية"
           facts={childFacts(child, {
             withParent: true,
@@ -128,7 +137,23 @@ export function SpecialistChildPage() {
             <AssessmentStatusCard status={assessment} to={paths.childAssessment(child.id)} />
           </div>
           <div className={styles.main} hidden={tab !== 'assessment'}>
-            <SectionHeader id="sp-assessment" title="التقييم المبدئي" icon={ClipboardCheck} />
+            <SectionHeader
+              id="sp-assessment"
+              title="التقييم المبدئي"
+              icon={ClipboardCheck}
+              action={
+                assessment.state === 'complete' ? (
+                  <Button
+                    iconStart={<PenLine aria-hidden="true" />}
+                    onClick={() => {
+                      setTab('reports');
+                    }}
+                  >
+                    كتابة التقرير
+                  </Button>
+                ) : undefined
+              }
+            />
             <AssessmentOverview status={assessment} detailsTo={paths.childAssessment(child.id)} />
           </div>
           <div className={styles.main} hidden={tab !== 'plan'}>
@@ -150,7 +175,7 @@ export function SpecialistChildPage() {
             <TeacherFeedbackPanel childId={child.id} />
           </div>
           <div className={styles.main} hidden={tab !== 'reports'}>
-            <SectionHeader id="sp-reports" title="التقارير" icon={FileText} iconTone="violet" />
+            <SectionHeader id="sp-reports" title="التقارير" icon={FileText} iconTone="area" />
             <ChildReportEditor childId={child.id} />
           </div>
         </Tabs>

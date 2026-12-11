@@ -258,42 +258,21 @@ describe('Plan game player — dedicated engines (client revision 2026-10)', () 
     expect(await screen.findByRole('button', { name: 'إعادة محاولة الحفظ' })).toBeInTheDocument();
   });
 
-  it(
-    'replays an already submitted game without a second submission (no 409)',
-    async () => {
-      let calls = 0;
-      serveGame({ isCompleted: true });
-      server.use(
-        http.post(
-          apiUrl('TrainingPlan/children/:childId/activities/:planActivityId/submit'),
-          () => {
-            calls += 1;
-            return HttpResponse.json({ message: 'conflict' }, { status: 409 });
-          },
-        ),
-      );
-      renderPlayer();
+  it('a completed game is done: no replay and no second submission (2026-12-11)', async () => {
+    let calls = 0;
+    serveGame({ isCompleted: true });
+    server.use(
+      http.post(apiUrl('TrainingPlan/children/:childId/activities/:planActivityId/submit'), () => {
+        calls += 1;
+        return HttpResponse.json({ message: 'conflict' }, { status: 409 });
+      }),
+    );
+    renderPlayer();
 
-      expect(await screen.findByRole('region', { name: 'صيد الحروف' })).toBeInTheDocument();
-      expect(screen.getByText(/محاولة للتدريب ولن تُرسل/)).toBeInTheDocument();
-      await tap('أ');
-      await next();
-      await tap('ق');
-      await tap('ل');
-      await tap('م');
-      await next();
-      await tap('تفاحة');
-      await userEvent.click(screen.getByRole('button', { name: 'إنهاء اللعبة' }));
-
-      expect(await screen.findByText('أحسنت! انتهت المحاولة 👏')).toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'العب مرة أخرى' }));
-      expect(
-        await screen.findByRole('heading', { name: 'ما الحرف الأول في كلمة «أسد»؟' }),
-      ).toBeInTheDocument();
-      expect(calls).toBe(0);
-    },
-    LONG_FLOW,
-  );
+    expect(await screen.findByText('أنهى الطفل هذه اللعبة 👏')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'صيد الحروف' })).not.toBeInTheDocument();
+    expect(calls).toBe(0);
+  });
 
   it('shows loading, then an error with retry', async () => {
     let calls = 0;
@@ -407,6 +386,8 @@ describe('Plan game player — the five real games (client revision 2026-11)', (
       await screen.findByRole('heading', { level: 2, name: 'لعبة الذاكرة' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'صيد الحروف' })).not.toBeInTheDocument();
+    await tap('أجب عن أسئلة الخطة لحفظ النتيجة');
+    expect(screen.getByText('التالي')).toBeVisible();
   });
 
   it('uses the default real game for a game with no slug and no questions', async () => {
@@ -418,14 +399,22 @@ describe('Plan game player — the five real games (client revision 2026-11)', (
     ).toBeInTheDocument();
   });
 
-  it('never submits a real game — completed or not, it stays replayable', async () => {
+  it('saves a real game once with complete-game (no replay, 2026-12-11)', async () => {
     let calls = 0;
-    serveGame({ slug: 'target-catch', questions: [], isCompleted: true });
+    let saved: unknown = null;
+    serveGame({ slug: 'target-catch', questions: [], isCompleted: false });
     server.use(
       http.post(apiUrl('TrainingPlan/children/:childId/activities/:planActivityId/submit'), () => {
         calls += 1;
         return HttpResponse.json({ message: 'conflict' }, { status: 409 });
       }),
+      http.post(
+        apiUrl('TrainingPlan/children/:childId/activities/:planActivityId/complete-game'),
+        async ({ request }) => {
+          saved = await request.json();
+          return HttpResponse.json({ message: 'تم حفظ نتيجة اللعبة.' });
+        },
+      ),
     );
     renderPlayer();
 
@@ -437,7 +426,11 @@ describe('Plan game player — the five real games (client revision 2026-11)', (
       await userEvent.click(target);
     }
     expect(await screen.findByRole('heading', { name: 'أحسنت!' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'العب مرة أخرى' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'العب مرة أخرى' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'حفظ النتيجة' }));
+    await waitFor(() => {
+      expect(saved).toMatchObject({ score: expect.any(Number) as unknown });
+    });
     expect(calls).toBe(0);
   });
 });

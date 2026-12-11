@@ -1,0 +1,126 @@
+.banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-block-size: 7rem;
+  padding: var(--space-4) var(--space-6);
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(100deg, #e9e2fd 0%, #f1ecfe 55%, #ebe5fd 100%);
+}
+
+.icon {
+  flex-shrink: 0;
+  inline-size: 6.25rem;
+  block-size: 5.5rem;
+}
+
+.parent {
+  fill: #7a57d1;
+}
+
+.child {
+  fill: #8f6ee0;
+  stroke: #f1ecfe;
+  stroke-width: 3;
+  paint-order: stroke;
+}
+
+.smallHeart {
+  fill: #8f6ee0;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  color: #3f2a8c;
+  font-family: var(--font-family-display);
+  font-size: clamp(var(--font-size-2xl), 3.6vw, 2.5rem);
+  font-weight: var(--font-weight-black);
+  line-height: 1.1;
+}
+
+.subtitle {
+  margin: 0;
+  color: #2e2563;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Dashed path through an outlined heart, on the inline-end side (left in RTL). */
+.decor {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--space-4);
+  z-index: -1;
+  inline-size: min(34%, 19rem);
+  transform: translateY(-50%);
+  overflow: visible;
+}
+
+.dash,
+.heart {
+  fill: none;
+  stroke: #b5a1f1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dash {
+  stroke-width: 2.5;
+  stroke-dasharray: 9 8;
+}
+
+.heart {
+  stroke-width: 4;
+}
+
+.blobA,
+.blobB {
+  position: absolute;
+  z-index: -2;
+  border-radius: 50%;
+  background: rgb(167 139 250 / 0.16);
+}
+
+/* Corner curve on the inline-end top, and a soft hill under the middle. */
+.blobA {
+  inset-block-start: -3.5rem;
+  inset-inline-end: -3rem;
+  inline-size: 8rem;
+  block-size: 7rem;
+}
+
+.blobB {
+  inset-block-end: -4.5rem;
+  inset-inline-end: 34%;
+  inline-size: 13rem;
+  block-size: 7rem;
+}
+
+@media (max-width: 39.99rem) {
+  .banner {
+    padding: var(--space-4);
+  }
+
+  .icon {
+    inline-size: 3.75rem;
+    block-size: 3.5rem;
+  }
+
+  .decor {
+    inset-block-start: auto;
+    inset-block-end: -0.5rem;
+    inline-size: 8rem;
+    opacity: 0.55;
+    transform: none;
+  }
+}

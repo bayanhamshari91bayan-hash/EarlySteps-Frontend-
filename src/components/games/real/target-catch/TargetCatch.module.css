@@ -117,3 +117,37 @@
     animation: none;
   }
 }
+.field {
+  background:
+    radial-gradient(ellipse at 12% 27%, white 0 8%, transparent 8.5%),
+    radial-gradient(ellipse at 86% 58%, #ffffffad 0 11%, transparent 12%),
+    linear-gradient(#7bd7ff, #e2faff);
+  border: 4px solid white;
+}
+.face {
+  box-shadow:
+    inset -7px -10px #5a285a22,
+    inset 5px 6px #ffffff66,
+    0 7px 12px #13437424;
+}
+.field[data-paused='true'] .balloon,
+.balloon:focus-visible {
+  animation-play-state: paused;
+}
+.pause {
+  align-self: center;
+  min-height: 46px;
+  padding: 6px 18px;
+  border: 2px solid #146a8b;
+  border-radius: 18px;
+  background: #fff;
+  color: #145270;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pause {
+    display: none;
+  }
+}

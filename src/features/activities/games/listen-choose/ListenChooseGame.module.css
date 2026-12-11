@@ -39,3 +39,10 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-black);
 }
+.speaker {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 7px #a8eeee,
+    0 0 0 14px #daf7ff;
+  margin: 18px;
+}

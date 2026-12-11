@@ -47,7 +47,10 @@ export function AssignChildSpecialistDialog({ child, onClose }: AssignChildSpeci
     list = <p className={styles.muted}>لا يوجد أخصائيون في النظام بعد.</p>;
   } else {
     list = (
-      <fieldset className={styles.candidateList} disabled={assign.isPending}>
+      <fieldset
+        className={`${styles.candidateList} ${styles.specialistGrid}`}
+        disabled={assign.isPending}
+      >
         <legend className="visually-hidden">اختر الأخصائي</legend>
         {options.map((specialist) => {
           const isCurrent = currentName !== null && specialist.name === currentName;
@@ -98,39 +101,45 @@ export function AssignChildSpecialistDialog({ child, onClose }: AssignChildSpeci
     );
   }
 
+  // The save button sits in the dialog footer, always visible (client revision 2026-12-10).
+  const saveButton = (
+    <Button
+      fullWidth
+      iconStart={<UserPlus aria-hidden="true" />}
+      disabled={!selected || selected.name === currentName}
+      isLoading={assign.isPending}
+      onClick={() => {
+        if (!selected) return;
+        assign.mutate(
+          { specialistId: selected.id, childIds: [child.id] },
+          {
+            onSuccess: () => {
+              toast.success(`تم تعيين ${selected.name} أخصائياً لـ ${child.fullName} بنجاح`);
+              onClose();
+            },
+          },
+        );
+      }}
+    >
+      تعيين الأخصائي
+    </Button>
+  );
+
   return (
     <Modal
       isOpen
+      size="lg"
       onClose={onClose}
       title={`تعيين أخصائي لـ ${child.fullName}`}
       description={
         currentName ? `الأخصائي الحالي: ${currentName}` : 'لم يُعيَّن أخصائي لهذا الطفل بعد.'
       }
+      footer={saveButton}
     >
       <div className={styles.assign}>
         <ApiErrorAlert error={assign.error} />
-        {list}
         <p className={styles.muted}>الأخصائيون غير النشطين لا يمكن تعيينهم.</p>
-        <Button
-          fullWidth
-          iconStart={<UserPlus aria-hidden="true" />}
-          disabled={!selected || selected.name === currentName}
-          isLoading={assign.isPending}
-          onClick={() => {
-            if (!selected) return;
-            assign.mutate(
-              { specialistId: selected.id, childIds: [child.id] },
-              {
-                onSuccess: () => {
-                  toast.success(`تم تعيين ${selected.name} أخصائياً لـ ${child.fullName} بنجاح`);
-                  onClose();
-                },
-              },
-            );
-          }}
-        >
-          تعيين الأخصائي
-        </Button>
+        {list}
       </div>
     </Modal>
   );

@@ -1,3 +1,4 @@
+import { Guide, Trail } from '@/components/games/shared/Adventure';
 import { mediaKeys } from '@/services/media/localMedia';
 import { ArrowLeft, ArrowRight, Flag, RotateCcw, SkipForward } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -10,6 +11,7 @@ import {
   QuestionProgress,
   toChoiceAnswer,
   type AnswerTileState,
+  type ChoiceAnswer,
 } from '@/components/players';
 import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
 import { Button } from '@/components/ui/Button';
@@ -40,6 +42,11 @@ export interface AssessmentQuestionRunnerProps {
   onExit?: (run: RunProgress) => void;
   /** Label of the last question's button. */
   finishLabel?: string;
+  /**
+   * A ready test (code content): each answer is handed here instead of being sent to the server,
+   * and the next question follows at once.
+   */
+  onLocalAnswer?: (answer: ChoiceAnswer) => void;
 }
 
 function tileState(optionId: string, selection: readonly string[]): AnswerTileState {
@@ -57,11 +64,13 @@ export function AssessmentQuestionRunner({
   onFinished,
   onExit,
   finishLabel = 'إنهاء التقييم',
+  onLocalAnswer,
 }: AssessmentQuestionRunnerProps) {
   const [index, setIndex] = useState(0);
   const [selection, setSelection] = useState<string[]>([]);
   const [answered, setAnswered] = useState<readonly string[]>([]);
   const promptRef = useRef<HTMLParagraphElement>(null);
+  const sending = useRef(false);
   const submit = useSubmitAnswer();
 
   const total = questions.length;
@@ -95,11 +104,23 @@ export function AssessmentQuestionRunner({
       advance(answered);
       return;
     }
-    if (answer === null) return;
+    if (answer === null || sending.current) return;
+    if (onLocalAnswer) {
+      onLocalAnswer(answer);
+      const next = [...answered, question.id];
+      setAnswered(next);
+      advance(next);
+      return;
+    }
+    sending.current = true;
     submit.mutate(
       { assessmentId, answer },
       {
+        onError: () => {
+          sending.current = false;
+        },
         onSuccess: () => {
+          if (!isLast) sending.current = false;
           const next = [...answered, question.id];
           setAnswered(next);
           advance(next);
@@ -135,6 +156,24 @@ export function AssessmentQuestionRunner({
       </div>
 
       <Card className={styles.card}>
+        <Guide
+          stars={answered.length}
+          instruction={type === null ? 'اختر إجابتك' : CHOICE_HINTS[type]}
+        />
+        <div aria-hidden="true" className={styles.journey}>
+          <svg
+            viewBox="0 0 64 50"
+            style={{ insetInlineStart: String((94 * index) / Math.max(1, total - 1)) + '%' }}
+          >
+            <path fill="#ee9952" d="M6 29L3 3 23 12Q32 8 41 12L61 3 58 29Q53 47 32 47T6 29" />
+            <path fill="#fff3d9" d="M7 28Q16 16 32 33Q49 16 57 28Q51 47 32 47T7 28" />
+            <g fill="#242544">
+              <circle cx="20" cy="23" r="3" />
+              <circle cx="44" cy="23" r="3" />
+              <ellipse cx="32" cy="34" rx="4" ry="3" />
+            </g>
+          </svg>
+        </div>
         <QuestionProgress current={index + 1} total={total} />
         <p ref={promptRef} tabIndex={-1} className={styles.prompt}>
           {question.text}
@@ -182,6 +221,14 @@ export function AssessmentQuestionRunner({
                 إعادة الترتيب
               </Button>
             ) : null}
+            {type === 'Sequence' && (
+              <Trail
+                ids={selection}
+                options={question.options}
+                change={setSelection}
+                disabled={submit.isPending}
+              />
+            )}
             <FeedbackMessage kind={answer === null ? null : 'info'} text={ANSWER_CHOSEN} />
           </>
         ) : (

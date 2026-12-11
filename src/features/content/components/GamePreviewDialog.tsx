@@ -2,14 +2,17 @@ import { useState } from 'react';
 import {
   GameChallenge,
   GameStage,
+  fixedLevel,
   GAME_TEMPLATES,
   resolveGameTemplate,
+  resolveLearningGame,
   type GameQuestion,
 } from '@/components/games';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Alert } from '@/components/ui/Feedback';
 import type { ActivityDetail } from '../types';
+import { LearningPreviewDialog } from './LearningPreviewDialog';
 
 /** Preview of real saved game content, with no submissions or locally invented scores. */
 export function GamePreviewDialog({
@@ -19,6 +22,20 @@ export function GamePreviewDialog({
   activity: ActivityDetail;
   onClose: () => void;
 }) {
+  const learning = resolveLearningGame(activity.slug);
+  if (learning) {
+    return (
+      <LearningPreviewDialog
+        game={learning}
+        level={fixedLevel(activity.slug, learning.slug)}
+        onClose={onClose}
+      />
+    );
+  }
+  return <QuestionPreview activity={activity} onClose={onClose} />;
+}
+
+function QuestionPreview({ activity, onClose }: { activity: ActivityDetail; onClose: () => void }) {
   const [index, setIndex] = useState(0);
   const [selection, setSelection] = useState<string[]>([]);
   const template = resolveGameTemplate(activity.slug) ?? GAME_TEMPLATES['spot-it'];

@@ -67,6 +67,12 @@ export const reportsHandlers: HttpHandler[] = [
     });
   }),
 
+  http.get(apiUrl('Reports/all'), ({ request }) => {
+    const user = requireRole(request, ['Admin']);
+    if (user instanceof Response) return user;
+    return HttpResponse.json(mockReports.map(toDto));
+  }),
+
   http.get(apiUrl('specialist/Reports'), ({ request }) => {
     const user = requireRole(request, ['Specialist']);
     if (user instanceof Response) return user;

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/services/api/queryKeys';
 
@@ -15,6 +15,8 @@ export function useAdminUsers(role = '', search = '') {
   return useQuery({
     queryKey: queryKeys.users.admin(role, search),
     queryFn: () => fetchAdminUsers(role, search),
+    // Keep the role tiles and list on screen while a new filter or search loads.
+    placeholderData: keepPreviousData,
   });
 }
 

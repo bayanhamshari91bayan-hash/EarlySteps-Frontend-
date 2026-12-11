@@ -1,424 +1,507 @@
 import { mediaKeys } from '@/services/media/localMedia';
 import {
-  ChevronDown,
-  CircleMinus,
-  CirclePlus,
-  ClipboardCheck,
+  CircleCheck,
+  CircleDashed,
   ClipboardList,
-  FolderTree,
   Gamepad2,
-  ImageIcon,
-  ListPlus,
+  LayoutGrid,
   Pencil,
+  type LucideIcon,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
-import { SectionHeader } from '@/components/shared/SectionHeader';
 import { ServerImage } from '@/components/shared/ServerImage';
 import { Badge } from '@/components/ui/Badge';
-import { Button, getButtonClassName } from '@/components/ui/Button';
+import { getButtonClassName } from '@/components/ui/Button';
 import { ADMIN_PATHS } from '@/constants/routes';
-import { Alert } from '@/components/ui/Feedback';
+import type { ActivityType } from '@/services/api/activityType';
 
+import { readAssessmentGames, setAssessmentGame } from '../api/assessmentGameSelection';
+import { readAssessmentActions, type QuestionActions } from '../api/assessmentSelectionCache';
+import type { CategoryQuestionGroup } from '../api/contentApi';
 import {
   useAssessmentCategoryIds,
+  useAssessmentGames,
   useAssessmentTotals,
   useCategories,
   useCategoryQuestions,
-  useToggleAssessmentCategory,
   useSetAssessmentQuestions,
+  useToggleAssessmentCategory,
+  useToggleAssessmentGame,
 } from '../api/contentQueries';
-import styles from '../components/content.module.css';
-import { AssessmentCategoryBrowser } from '../components/AssessmentCategoryBrowser';
+import { AssessmentMembershipCheckbox } from '../components/AssessmentMembershipCheckbox';
+import { domainForCategory } from '../components/categoryDomain';
+import { categoryLook } from '../components/categoryLook';
+import { LEARNING_GAME_LIST, READY_TESTS, readyTestsFor } from '@/components/games';
+
 import { ContentPage } from '../components/ContentPage';
+import { GameTemplatesSection } from '../components/GameTemplatesSection';
+import { ReadyTestsSection } from '../components/ReadyTestsSection';
 import { QueryStatus } from '../components/QueryStatus';
 import { ACTIVITY_TYPE_SINGULAR, QUESTION_TYPE_LABELS, type Category } from '../types';
 
-import { readAssessmentActions, type QuestionActions } from '../api/assessmentSelectionCache';
-import { AssessmentMembershipCheckbox } from '../components/AssessmentMembershipCheckbox';
+import page from './InitialAssessmentAdminPage.module.css';
 
-interface QuestionActionsProps {
+/** What step 2 shows: all by default. */
+type Show = 'all' | ActivityType;
+
+const SHOW_OPTIONS: readonly { value: Show; label: string; icon: LucideIcon }[] = [
+  { value: 'all', label: 'الكل', icon: LayoutGrid },
+  { value: 'test', label: 'الاختبارات', icon: ClipboardList },
+  { value: 'game', label: 'الألعاب', icon: Gamepad2 },
+];
+
+interface PickProps {
   actions: QuestionActions;
-  onToggle: (questionId: string, include: boolean) => void;
-  onToggleGroup: (ids: string[], include: boolean) => void;
   pending: boolean;
+  onPick: (questionIds: string[], include: boolean) => void;
 }
 
-/**
- * The questions that belong to one category of the assessment, grouped by activity, with
- * add / remove actions (`POST initial-assessment/questions`, `DELETE …/questions/{id}`).
- */
-function CategoryQuestions({
-  category,
+interface GamePickProps {
+  games: ReadonlySet<string>;
+  onPickGame: (slug: string, include: boolean) => void;
+}
+
+/** All questions added → true, all removed → false, otherwise unknown / partial (mixed). */
+function groupState(group: CategoryQuestionGroup, actions: QuestionActions): boolean | null {
+  if (group.questions.every((question) => actions[question.id] === 'added')) return true;
+  if (group.questions.every((question) => actions[question.id] === 'removed')) return false;
+  return null;
+}
+
+function cannotAnswer(group: CategoryQuestionGroup): boolean {
+  return group.questions.some(
+    (question) => question.options.length === 0 || question.type === null,
+  );
+}
+
+/** One test or game of a chosen category: a card to include it, with its questions folded. */
+function ActivityPick({
+  group,
   actions,
-  onToggle,
-  onToggleGroup,
   pending,
-}: { category: Category } & QuestionActionsProps) {
-  const query = useCategoryQuestions(category.id);
-  const groups = query.data ?? [];
+  onPick,
+}: { group: CategoryQuestionGroup } & PickProps) {
+  const { activity, questions } = group;
+  const type = activity.type;
+  const state = groupState(group, actions);
   return (
-    <div className={styles.categoryQuestions}>
-      <QueryStatus
-        isLoading={query.isPending}
-        error={query.error}
-        isEmpty={groups.length === 0}
-        emptyTitle="لا توجد أسئلة في هذا التصنيف"
-        emptyDescription="أضف اختبارات أو ألعاباً بأسئلة إلى هذا التصنيف من صفحة الأنشطة."
-        onRetry={() => void query.refetch()}
-      />
-      {groups.map((group) => (
-        <section
-          key={group.activity.id}
-          aria-label={group.activity.title}
-          className={styles.activityGroup}
-        >
-          <h4 className={styles.groupTitle}>
-            <span className={styles.treeIcon} aria-hidden="true">
-              <ServerImage
-                path={group.activity.iconUrl}
-                mediaKey={mediaKeys.activity(group.activity.type ?? '', group.activity.id)}
-                alt=""
-                fallback={group.activity.type === 'game' ? <Gamepad2 /> : <ClipboardList />}
-              />
-            </span>
-            <span className={styles.levelText}>
-              <span className={styles.levelLabel}>
-                {group.activity.type ? ACTIVITY_TYPE_SINGULAR[group.activity.type] : 'نشاط'}
-              </span>
-              {group.activity.title}
-            </span>
-            <span className={styles.muted}>{`(${group.questions.length.toString()} أسئلة)`}</span>
-            {group.activity.type ? (
-              <Link
-                to={ADMIN_PATHS.activityDetail(group.activity.type, group.activity.id)}
-                className={getButtonClassName({ variant: 'ghost', size: 'sm' })}
-                aria-label={`تعديل أسئلة «${group.activity.title}»`}
-              >
-                <Pencil aria-hidden="true" />
-                تعديل الأسئلة
-              </Link>
-            ) : null}
-          </h4>
+    <li className={page.activity} data-type={type ?? 'test'} data-selected={state === true}>
+      <section aria-label={activity.title} className={page.activityInner}>
+        <div className={page.activityHead}>
           <AssessmentMembershipCheckbox
-            label={`تضمين جميع أسئلة ${group.activity.title}`}
-            value={
-              group.questions.every((question) => actions[question.id] === 'added')
-                ? true
-                : group.questions.every((question) => actions[question.id] === 'removed')
-                  ? false
-                  : null
-            }
-            disabled={
-              pending ||
-              group.questions.some(
-                (question) => question.options.length === 0 || question.type === null,
-              )
-            }
+            compact
+            label={`تضمين جميع أسئلة ${activity.title}`}
+            value={state}
+            disabled={pending || cannotAnswer(group)}
             onChange={(include) => {
-              onToggleGroup(
-                group.questions.map((question) => question.id),
+              onPick(
+                questions.map((question) => question.id),
                 include,
               );
             }}
           />
-          <ol className={styles.questionList}>
-            {group.questions.map((question, index) => {
+          <span className={page.activityIcon} aria-hidden="true">
+            <ServerImage
+              path={activity.iconUrl}
+              mediaKey={mediaKeys.activity(type ?? '', activity.id)}
+              alt=""
+              fallback={type === 'game' ? <Gamepad2 /> : <ClipboardList />}
+            />
+          </span>
+          <h4 className={page.activityTitle}>{activity.title || 'نشاط بلا عنوان'}</h4>
+        </div>
+        <div className={page.activityMeta}>
+          <Badge tone={type === 'game' ? 'accent' : 'primary'}>
+            {type ? ACTIVITY_TYPE_SINGULAR[type] : 'نشاط'}
+          </Badge>
+          <Badge>{`${questions.length.toString()} أسئلة`}</Badge>
+          {type ? (
+            <Link
+              to={ADMIN_PATHS.activityDetail(type, activity.id)}
+              className={getButtonClassName({ variant: 'ghost', size: 'sm' })}
+              aria-label={`تعديل أسئلة «${activity.title}»`}
+            >
+              <Pencil aria-hidden="true" />
+              تعديل
+            </Link>
+          ) : null}
+        </div>
+        <details className={page.questions}>
+          <summary>{`اختيار أسئلة محددة (${questions.length.toString()})`}</summary>
+          <ol className={page.questionList}>
+            {questions.map((question, index) => {
               const label = question.text || `السؤال ${(index + 1).toString()}`;
               const action = actions[question.id];
               return (
-                <li key={question.id} className={styles.questionRow}>
-                  <span className={styles.questionNumber} aria-hidden="true">
-                    {(index + 1).toString()}
-                  </span>
+                <li key={question.id} className={page.question}>
                   <AssessmentMembershipCheckbox
                     compact
                     label={`تضمين السؤال: ${label}`}
                     value={action ? action === 'added' : null}
                     disabled={pending || question.options.length === 0 || question.type === null}
                     onChange={(include) => {
-                      onToggle(question.id, include);
+                      onPick([question.id], include);
                     }}
                   />
-                  {question.imageUrl ? (
-                    <span className={styles.questionThumb}>
-                      <ServerImage
-                        path={question.imageUrl}
-                        mediaKey={mediaKeys.question(question.id)}
-                        alt={`صورة السؤال ${(index + 1).toString()}`}
-                        fallback={<ImageIcon aria-hidden="true" />}
-                      />
-                    </span>
-                  ) : null}
-                  <div className={styles.rowMain}>
-                    <span className={styles.questionText}>{label}</span>
+                  <span className={page.questionNumber} aria-hidden="true">
+                    {(index + 1).toString()}
+                  </span>
+                  <span className={page.questionText}>
+                    {label}
                     {question.type ? (
-                      <span className={styles.muted}>{QUESTION_TYPE_LABELS[question.type]}</span>
+                      <span className={page.muted}>{QUESTION_TYPE_LABELS[question.type]}</span>
                     ) : null}
-                    {action ? (
-                      <p className={styles.muted} role="status">
-                        {action === 'added'
-                          ? 'آخر إجراء محفوظ على هذا المتصفح: إضافة إلى التقييم.'
-                          : 'آخر إجراء محفوظ على هذا المتصفح: إزالة من التقييم.'}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className={styles.actions}>
-                    <Button
-                      variant="soft"
-                      size="sm"
-                      iconStart={<CirclePlus aria-hidden="true" />}
-                      aria-label={`إضافة «${label}» إلى التقييم`}
-                      onClick={() => {
-                        onToggle(question.id, true);
-                      }}
-                    >
-                      إضافة
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      iconStart={<CircleMinus aria-hidden="true" />}
-                      aria-label={`إزالة «${label}» من التقييم`}
-                      onClick={() => {
-                        onToggle(question.id, false);
-                      }}
-                    >
-                      إزالة
-                    </Button>
-                  </div>
+                  </span>
                 </li>
               );
             })}
           </ol>
-        </section>
-      ))}
-    </div>
+        </details>
+      </section>
+    </li>
   );
 }
 
-/** One assessment category, collapsible, with its counts, edit and add links. */
-function CategoryBlock({
+/** Step 2 for one chosen category: its tests and games (those with questions) as cards. */
+function CategoryPicks({
   category,
-  index,
-  action,
-  ...questionProps
-}: { category: Category; index: number; action: ReactNode } & QuestionActionsProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  show,
+  games,
+  onPickGame,
+  ...pickProps
+}: { category: Category; show: Show } & PickProps & GamePickProps) {
   const query = useCategoryQuestions(category.id);
-  const groups = query.data;
-  const panelId = `assessment-category-${category.id}`;
+  const look = categoryLook(category.name);
+  const Icon = look.icon;
+  const domain = domainForCategory(category.name);
+  const showReadyGames = domain !== null && show !== 'test';
+  const readyTests = show === 'game' ? [] : readyTestsFor(domain);
+  const groups = (query.data ?? []).filter(
+    (group) => show === 'all' || group.activity.type === show,
+  );
+  const readyGames = showReadyGames
+    ? LEARNING_GAME_LIST.filter((game) => game.domain === domain)
+    : [];
+  const chosen =
+    groups.filter((group) => groupState(group, pickProps.actions) === true).length +
+    readyGames.filter((game) => games.has(game.slug)).length +
+    readyTests.filter((test) => games.has(test.slug)).length;
+  const available = groups.length + readyGames.length + readyTests.length;
+  const emptyText =
+    show === 'game'
+      ? 'لا توجد ألعاب بأسئلة محفوظة في هذا التصنيف.'
+      : 'لا توجد اختبارات بأسئلة في هذا التصنيف بعد.';
   return (
-    <li className={styles.categoryBlock}>
-      <div className={styles.categoryHead}>
-        <span className={styles.categoryIndex} aria-hidden="true">
-          {(index + 1).toString()}
+    <li className={page.categoryBlock} data-tone={look.tone}>
+      <div className={page.categoryHead}>
+        <span className={page.categoryIcon} aria-hidden="true">
+          <Icon />
         </span>
-        <h3 className={styles.categoryTitle}>
-          <button
-            type="button"
-            className={styles.collapseButton}
-            aria-expanded={isOpen}
-            aria-controls={panelId}
-            onClick={() => {
-              setIsOpen((value) => !value);
-            }}
-          >
-            <ChevronDown
-              aria-hidden="true"
-              className={isOpen ? styles.chevronOpen : styles.chevron}
-            />
-            <span className={styles.levelLabel}>التصنيف:</span> <span>{category.name}</span>
-          </button>
-        </h3>
-        {groups ? (
-          <span className={styles.countChips}>
-            <Badge tone="primary">{`الأنشطة: ${groups.length.toString()}`}</Badge>
-            <Badge tone="neutral">
-              {`الأسئلة: ${groups
-                .reduce((sum, group) => sum + group.questions.length, 0)
-                .toString()}`}
-            </Badge>
+        <h3 className={page.categoryTitle}>{`التصنيف: ${category.name}`}</h3>
+        {query.data ? (
+          <span className={page.chosenCount}>
+            {`المختار: ${chosen.toString()} من ${available.toString()}`}
           </span>
         ) : null}
-        <Link
-          to={ADMIN_PATHS.categoryActivities(category.id)}
-          className={getButtonClassName({ variant: 'soft', size: 'sm' })}
-          aria-label={`إضافة نشاط إلى تصنيف ${category.name}`}
-        >
-          <CirclePlus aria-hidden="true" />
-          إضافة نشاط
-        </Link>
-        <Link
-          to={ADMIN_PATHS.categoryActivities(category.id)}
-          className={getButtonClassName({ variant: 'ghost', size: 'sm' })}
-          aria-label={`تعديل تصنيف ${category.name}`}
-        >
-          <Pencil aria-hidden="true" />
-          تعديل
-        </Link>
-        {action}
       </div>
-      <div id={panelId} hidden={!isOpen}>
-        <CategoryQuestions category={category} {...questionProps} />
-      </div>
+      <QueryStatus
+        isLoading={query.isPending}
+        error={query.error}
+        isEmpty={false}
+        emptyTitle=""
+        onRetry={() => void query.refetch()}
+      />
+      {query.data && available === 0 ? <p className={page.none}>{emptyText}</p> : null}
+      {groups.length > 0 ? (
+        <ul className={page.activityGrid} aria-label={`أنشطة ${category.name}`}>
+          {groups.map((group) => (
+            <ActivityPick key={group.activity.id} group={group} {...pickProps} />
+          ))}
+        </ul>
+      ) : null}
+      {domain && readyTests.length > 0 ? (
+        <div className={page.readyGames}>
+          <p className={page.readyTitle}>
+            <ClipboardList aria-hidden="true" />
+            اختبارات التصنيف الجاهزة
+          </p>
+          <ReadyTestsSection
+            domain={domain}
+            label={`الاختبارات الجاهزة: ${category.name}`}
+            selection={{ selected: games, onToggle: onPickGame }}
+          />
+        </div>
+      ) : null}
+      {domain && showReadyGames ? (
+        <div className={page.readyGames}>
+          <p className={page.readyTitle}>
+            <Gamepad2 aria-hidden="true" />
+            ألعاب التصنيف الجاهزة
+          </p>
+          <p className={page.muted}>
+            علّم على الألعاب التي تريدها في التقييم، واضغط على اللعبة لمعاينتها.
+          </p>
+          <GameTemplatesSection
+            domain={domain}
+            bare
+            selection={{ selected: games, onToggle: onPickGame }}
+          />
+        </div>
+      ) : null}
     </li>
   );
 }
 
 /**
- * Initial-assessment composition (client revision 2026-10), shown as a hierarchy:
- * التقييم المبدئي → its categories → the questions that belong to each category.
- * - Membership source of truth: `GET initial-assessment/categories` (re-verified live 2026-10-16:
- *   add / remove are immediate). Every category of `Admin/categories` can be added — not only the
- *   ones that already have test activities (the cause of "a new category does not appear").
- * - The API has no list of the questions already in the assessment (BACKEND_REQUESTS), so a
- *   question's membership is shown only for actions done in this session.
+ * Initial-assessment composition (client revision 2026-12-09), two steps:
+ * 1. every category as a card — click to add it to / remove it from the assessment
+ *    (`POST` / `DELETE initial-assessment/categories/{id}`, immediate);
+ * 2. the tests and games (with questions) of the chosen categories — tick an activity to add all
+ *    its questions (`POST initial-assessment/questions`), or open it to pick single questions.
+ * The API has no list of the questions already in the assessment (BACKEND_REQUESTS), so an
+ * activity's tick shows the actions saved on this browser; unknown is shown as mixed.
  */
 export function InitialAssessmentAdminPage() {
   const categoriesQuery = useCategories();
   const memberIds = useAssessmentCategoryIds();
   const toggleCategory = useToggleAssessmentCategory();
-  const toggleQuestion = useSetAssessmentQuestions();
-  const [questionActions, setQuestionActions] = useState<QuestionActions>(readAssessmentActions);
+  const pickQuestions = useSetAssessmentQuestions();
+  const [actions, setActions] = useState<QuestionActions>(readAssessmentActions);
+  const [show, setShow] = useState<Show>('all');
+  const [localGames, setLocalGames] = useState<ReadonlySet<string>>(readAssessmentGames);
+  // Ready games and tests are saved on the server (`initial-assessment/games`, per category); a
+  // server without that endpoint (`null`) keeps the older choice on this browser.
+  const serverGames = useAssessmentGames();
+  const toggleGame = useToggleAssessmentGame();
+  const onServer = Array.isArray(serverGames.data);
+  const picksFor = (categoryId: string): ReadonlySet<string> => {
+    if (serverGames.data === null) return localGames;
+    return new Set(
+      (serverGames.data ?? [])
+        .filter((pick) => pick.categoryId === categoryId)
+        .map((pick) => pick.slug),
+    );
+  };
+  const pickGame = (categoryId: string, slug: string, include: boolean) => {
+    if (onServer) toggleGame.mutate({ pick: { categoryId, slug }, include });
+    else setLocalGames(setAssessmentGame(slug, include));
+  };
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   const memberSet = new Set(memberIds.data ?? []);
   const categories = categoriesQuery.data ?? [];
-  const inAssessment = categories.filter((category) => memberSet.has(category.id));
-  const totals = useAssessmentTotals(inAssessment.map((category) => category.id));
+  const chosen = categories.filter((category) => memberSet.has(category.id));
+  // Step 2 shows one chosen category at a time (client revision 2026-12-09: no long stack).
+  const active = chosen.find((category) => category.id === activeId) ?? chosen[0];
+  const totals = useAssessmentTotals(chosen.map((category) => category.id));
   const isLoading = categoriesQuery.isPending || memberIds.isPending;
   const loadError = categoriesQuery.error ?? memberIds.error;
-  const retry = () => {
-    void categoriesQuery.refetch();
-    void memberIds.refetch();
-  };
+  const chosenDomains = new Set(chosen.map((category) => domainForCategory(category.name)));
+  const chosenIds = new Set(chosen.map((category) => category.id));
+  const chosenGames = onServer
+    ? (serverGames.data ?? []).filter((pick) => chosenIds.has(pick.categoryId)).length
+    : LEARNING_GAME_LIST.filter(
+        (game) => chosenDomains.has(game.domain) && localGames.has(game.slug),
+      ).length +
+      READY_TESTS.filter((test) => chosenDomains.has(test.domain) && localGames.has(test.slug))
+        .length;
+  const chosenTests = totals?.groups.filter((group) => groupState(group, actions) === true).length;
+  const chosenActivities = chosenTests === undefined ? null : chosenTests + chosenGames;
 
-  const runQuestions = (ids: string[], include: boolean) => {
-    toggleQuestion.mutate(
+  const onPick = (ids: string[], include: boolean) => {
+    pickQuestions.mutate(
       { ids, include },
       {
         onSettled: () => {
-          setQuestionActions(readAssessmentActions());
+          setActions(readAssessmentActions());
         },
       },
-    );
-  };
-  const runQuestion = (id: string, include: boolean) => {
-    runQuestions([id], include);
-  };
-
-  const categoryButton = (category: Category) => {
-    const isMember = memberSet.has(category.id);
-    return (
-      <Button
-        variant={isMember ? 'outline' : 'soft'}
-        size="sm"
-        isLoading={toggleCategory.isPending && toggleCategory.variables.id === category.id}
-        iconStart={
-          isMember ? <CircleMinus aria-hidden="true" /> : <CirclePlus aria-hidden="true" />
-        }
-        onClick={() => {
-          toggleCategory.mutate({ id: category.id, include: !isMember });
-        }}
-      >
-        {isMember ? `إزالة ${category.name} من التقييم` : `إضافة ${category.name} إلى التقييم`}
-      </Button>
     );
   };
 
   return (
     <ContentPage
       title="التقييم المبدئي"
-      subtitle="التصنيفات التي يتكوّن منها التقييم المبدئي، والأسئلة التابعة لكل تصنيف."
+      subtitle="اختر التصنيفات التي يتكوّن منها التقييم، ثم اختر الاختبارات والألعاب من كل تصنيف."
     >
-      <section className={styles.page} aria-labelledby="assessment-structure">
-        <SectionHeader id="assessment-structure" title="محتوى التقييم المبدئي" icon={FolderTree} />
-        <ApiErrorAlert error={toggleCategory.error} />
-        <ApiErrorAlert error={toggleQuestion.error} />
-        <div className={styles.assessmentRoot}>
-          <span className={styles.rootIcon} aria-hidden="true">
-            <ClipboardCheck />
-          </span>
-          <div className={styles.rowMain}>
-            <p className={styles.rootTitle}>التقييم الأولي</p>
-            <p className={styles.muted}>التصنيف ← النشاط (اختبار أو لعبة) ← الأسئلة التابعة له.</p>
-          </div>
-        </div>
-        {!isLoading && !loadError ? (
-          <ul className={styles.overviewCounts} aria-label="ملخص التقييم المبدئي">
-            <li className={styles.overviewCount}>
-              <span className={styles.overviewValue}>{inAssessment.length.toString()}</span>
-              التصنيفات
+      <ApiErrorAlert error={toggleCategory.error} />
+      <ApiErrorAlert error={pickQuestions.error} />
+      <QueryStatus
+        isLoading={isLoading}
+        error={loadError}
+        isEmpty={false}
+        emptyTitle=""
+        onRetry={() => {
+          void categoriesQuery.refetch();
+          void memberIds.refetch();
+        }}
+      />
+
+      {!isLoading && !loadError ? (
+        <>
+          <ul className={page.summary} aria-label="ملخص التقييم المبدئي">
+            <li>
+              <span className={page.summaryValue}>{chosen.length.toString()}</span>
+              <span>التصنيفات المختارة</span>
             </li>
-            <li className={styles.overviewCount}>
-              <span className={styles.overviewValue}>{totals?.activities.toString() ?? '…'}</span>
-              الأنشطة والاختبارات
-            </li>
-            <li className={styles.overviewCount}>
-              <span className={styles.overviewValue}>{totals?.questions.toString() ?? '…'}</span>
-              أسئلة هذه التصنيفات
+            <li>
+              <span className={page.summaryValue}>{chosenActivities?.toString() ?? '…'}</span>
+              <span>الأنشطة المختارة</span>
             </li>
           </ul>
-        ) : null}
-        <QueryStatus
-          isLoading={isLoading}
-          error={loadError}
-          isEmpty={inAssessment.length === 0}
-          emptyTitle="لا توجد تصنيفات في التقييم المبدئي بعد"
-          emptyDescription="أضف تصنيفاً من «كل التصنيفات» أدناه."
-          onRetry={retry}
-        />
-        {inAssessment.length > 0 ? (
-          <>
-            <Alert tone="info">
-              لا توفّر الواجهة البرمجية قائمة بالأسئلة المضافة حالياً إلى التقييم، لذا تظهر حالة
-              السؤال من آخر الإجراءات المحفوظة على هذا المتصفح. قد تختلف عن تعديلات الأجهزة الأخرى؛
-              علامة الاختيار الجزئي تعني أن الحالة غير مؤكدة.
-            </Alert>
-            <ol className={styles.tree} aria-label="تصنيفات التقييم المبدئي">
-              {inAssessment.map((category, index) => (
-                <CategoryBlock
-                  key={category.id}
-                  category={category}
-                  index={index}
-                  action={categoryButton(category)}
-                  actions={questionActions}
-                  onToggle={runQuestion}
-                  onToggleGroup={runQuestions}
-                  pending={toggleQuestion.isPending}
-                />
-              ))}
-            </ol>
-          </>
-        ) : null}
-      </section>
 
-      <section className={styles.page} aria-labelledby="all-categories">
-        <SectionHeader id="all-categories" title="كل التصنيفات" icon={ListPlus} />
-        <p className={styles.muted}>
-          أضف تصنيفاً إلى التقييم أو أزله منه؛ التصنيفات المضافة تظهر مع أسئلتها في الأعلى.
-        </p>
-        <QueryStatus
-          isLoading={isLoading}
-          error={loadError}
-          isEmpty={categories.length === 0}
-          emptyTitle="لا توجد تصنيفات"
-          emptyDescription="أنشئ تصنيفاً من صفحة التصنيفات أولاً."
-          onRetry={retry}
-        />
-        {!isLoading && !loadError && categories.length > 0 ? (
-          <AssessmentCategoryBrowser
-            categories={categories}
-            memberIds={memberSet}
-            pending={toggleCategory.isPending}
-            onToggle={(id, include) => {
-              toggleCategory.mutate({ id, include });
-            }}
-          />
-        ) : null}
-      </section>
+          <section className={page.step} aria-labelledby="step-categories">
+            <header className={page.stepHead}>
+              <span className={page.stepNumber} aria-hidden="true">
+                1
+              </span>
+              <div>
+                <h2 id="step-categories" className={page.stepTitle}>
+                  اختر التصنيفات
+                </h2>
+                <p className={page.muted}>اضغط على التصنيف لإضافته إلى التقييم أو إزالته منه.</p>
+              </div>
+            </header>
+            {categories.length === 0 ? (
+              <p className={page.none}>لا توجد تصنيفات. أنشئ تصنيفاً من صفحة التصنيفات أولاً.</p>
+            ) : (
+              <ul className={page.categoryGrid} aria-label="كل التصنيفات">
+                {categories.map((category) => {
+                  const look = categoryLook(category.name);
+                  const Icon = look.icon;
+                  const isMember = memberSet.has(category.id);
+                  const busy =
+                    toggleCategory.isPending && toggleCategory.variables.id === category.id;
+                  return (
+                    <li key={category.id}>
+                      <label className={page.choice} data-tone={look.tone} data-selected={isMember}>
+                        <input
+                          type="checkbox"
+                          className={page.choiceInput}
+                          checked={isMember}
+                          disabled={busy}
+                          aria-label={`تضمين ${category.name} في التقييم`}
+                          onChange={() => {
+                            toggleCategory.mutate({ id: category.id, include: !isMember });
+                            if (!isMember) setActiveId(category.id);
+                          }}
+                        />
+                        <span className={page.choiceIcon} aria-hidden="true">
+                          <Icon />
+                        </span>
+                        <span className={page.choiceText}>
+                          <span className={page.choiceName}>{category.name}</span>
+                          <span className={page.choiceState}>
+                            {isMember ? (
+                              <CircleCheck aria-hidden="true" />
+                            ) : (
+                              <CircleDashed aria-hidden="true" />
+                            )}
+                            {isMember ? 'ضمن التقييم' : 'غير مضاف'}
+                          </span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className={page.step} aria-labelledby="step-activities">
+            <header className={page.stepHead}>
+              <span className={page.stepNumber} aria-hidden="true">
+                2
+              </span>
+              <div>
+                <h2 id="step-activities" className={page.stepTitle}>
+                  اختر الاختبارات والألعاب
+                </h2>
+                <p className={page.muted}>
+                  علّم على الاختبارات والألعاب التي تريدها في التقييم، واضغط على البطاقة لعرضها.
+                </p>
+                {serverGames.data === null ? (
+                  <p className={page.muted} role="note">
+                    الخادم الحالي لا يحفظ الاختبارات والألعاب الجاهزة في التقييم بعد، لذلك يبقى
+                    اختيارها على هذا المتصفح فقط إلى أن يُنشر تحديث الخادم.
+                  </p>
+                ) : null}
+                {toggleGame.error ? <ApiErrorAlert error={toggleGame.error} /> : null}
+              </div>
+            </header>
+            {chosen.length === 0 ? (
+              <p className={page.none}>
+                لا توجد تصنيفات في التقييم المبدئي بعد. اختر تصنيفاً واحداً على الأقل من الخطوة 1.
+              </p>
+            ) : (
+              <>
+                <div className={page.filter} role="group" aria-label="عرض الأنشطة">
+                  {SHOW_OPTIONS.map((option) => {
+                    const OptionIcon = option.icon;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className={page.filterButton}
+                        data-tone={option.value}
+                        aria-pressed={show === option.value}
+                        onClick={() => {
+                          setShow(option.value);
+                        }}
+                      >
+                        <OptionIcon aria-hidden="true" />
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {chosen.length > 1 ? (
+                  <div className={page.tabs} role="group" aria-label="التصنيف المعروض">
+                    {chosen.map((category) => {
+                      const look = categoryLook(category.name);
+                      const TabIcon = look.icon;
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          className={page.tab}
+                          data-tone={look.tone}
+                          aria-pressed={category.id === active?.id}
+                          onClick={() => {
+                            setActiveId(category.id);
+                          }}
+                        >
+                          <TabIcon aria-hidden="true" />
+                          {category.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+                <ol className={page.categoryList} aria-label="تصنيفات التقييم المبدئي">
+                  {(active ? [active] : []).map((category) => (
+                    <CategoryPicks
+                      key={category.id}
+                      category={category}
+                      show={show}
+                      actions={actions}
+                      pending={pickQuestions.isPending}
+                      onPick={onPick}
+                      games={picksFor(category.id)}
+                      onPickGame={(slug, include) => {
+                        pickGame(category.id, slug, include);
+                      }}
+                    />
+                  ))}
+                </ol>
+              </>
+            )}
+          </section>
+        </>
+      ) : null}
     </ContentPage>
   );
 }

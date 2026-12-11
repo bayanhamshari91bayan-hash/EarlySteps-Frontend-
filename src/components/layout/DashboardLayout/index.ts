@@ -1,1 +1,1 @@
-export { DashboardLayout, type DashboardLayoutProps } from './DashboardLayout';
+export { DashboardLayout, type DashboardLayoutProps, type DashboardTone } from './DashboardLayout';

@@ -1,0 +1,323 @@
+.arc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  color: #172843;
+  background: #fff9ed;
+  border-radius: 24px;
+  padding: 12px;
+  box-shadow: 0 8px 0 #24334f33;
+}
+.arc-head,
+.arc-controls,
+.arc-controls > div,
+.arc-order {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.arc-head {
+  justify-content: space-between;
+}
+.arc-head h3 {
+  font-size: clamp(1rem, 2.5vw, 1.45rem);
+  margin: 0;
+}
+.arc-head small {
+  color: #54627a;
+}
+.arc .arc-head [data-guide] {
+  background: none;
+  box-shadow: none;
+}
+.arc-scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #182947;
+  min-height: 180px;
+}
+.arc-host {
+  width: 100%;
+  height: clamp(245px, 52dvh, 520px);
+  touch-action: none;
+  outline-offset: -4px;
+}
+.arc-host canvas {
+  display: block;
+  touch-action: none;
+}
+.arc-overlay {
+  position: absolute;
+  inset: 0;
+  background: #15244c99;
+  color: white;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 18px;
+  font-size: 1.7rem;
+  backdrop-filter: blur(3px);
+}
+.arc button,
+.arc-switch {
+  min-height: 46px;
+  min-width: 48px;
+  padding: 6px 14px;
+  border: 2px solid #265267;
+  border-radius: 16px;
+  background: #fff;
+  color: #173950;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.arc-controls > div button,
+.arc-overlay button {
+  background: #155c71;
+  color: white;
+  box-shadow: 0 4px #0d344b;
+  font-size: 1.35rem;
+  touch-action: none;
+  user-select: none;
+}
+.arc button:disabled {
+  opacity: 0.5;
+}
+.arc button:active {
+  translate: 0 2px;
+}
+.arc button:focus-visible {
+  outline: 4px solid #c15813;
+  outline-offset: 2px;
+}
+.arc-strip {
+  text-align: center;
+  font-weight: 700;
+  min-height: 1.7em;
+}
+.arc-order span,
+.arc-pattern b {
+  display: inline-block;
+  padding: 4px 12px;
+  background: #ffe6a4;
+  border-radius: 12px;
+  margin: 2px;
+}
+.arc-pattern {
+  text-align: center;
+  font-size: 1.25rem;
+}
+.arc .arc-switch {
+  justify-self: center;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  font-size: 0.9rem;
+}
+.es-world:has(.arc) > .es-ribbon {
+  min-height: 0;
+  padding: 3px 10px;
+  background: #fff9ed;
+  border: 0;
+  gap: 6px;
+  font-size: 1rem;
+}
+.es-world:has(.arc) > .es-ribbon :is(.es-land, .es-buddy, span),
+.es-world:has(.arc) > [data-guide],
+.es-world:has(.arc) > section > [data-guide],
+.es-world:has(.arc) [data-stage-intro] {
+  display: none;
+}
+.es-world:has(.arc) > .es-ribbon .es-tools {
+  position: static;
+}
+.es-world:has(.arc) > section {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.es-world:has(.arc) {
+  gap: 6px;
+}
+@media (max-width: 600px) {
+  .arc {
+    padding: 7px;
+  }
+  .arc-host {
+    height: min(95vw, 48dvh);
+  }
+  .arc-head {
+    justify-content: center;
+    text-align: center;
+  }
+  .arc button {
+    padding: 4px 10px;
+  }
+  .arc-controls {
+    gap: 6px;
+  }
+  .arc-head [data-guide] button {
+    margin: 0;
+  }
+  .arc-strip {
+    font-size: 0.92rem;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .arc-host {
+    height: 65dvh;
+  }
+  .arc-controls {
+    position: sticky;
+    bottom: 0;
+    background: #fff9ed;
+    z-index: 2;
+  }
+}
+.es-world section[data-tone]:has(.arc) > .es-dock,
+.es-world section[data-tone]:has(.arc) > header {
+  display: none;
+}
+.es-world section[data-tone]:has(.arc) {
+  background: #fffaf2;
+  padding: 12px;
+  gap: 6px;
+}
+.arc-map {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  background: #e2f3eb;
+  border-radius: 20px;
+}
+.arc .arc-map button {
+  flex: 1;
+  min-width: 0;
+  min-height: 43px;
+  background: transparent;
+  border: 0;
+  color: #185956;
+  font-size: 0.92rem;
+  padding: 4px;
+}
+.arc-picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  background: #fff9e4;
+  border-radius: 18px;
+  overflow: hidden;
+  line-height: 1.1;
+  text-align: center;
+}
+.arc-picture img {
+  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.arc-picture small {
+  font-size: 14px;
+  font-weight: bold;
+}
+.arc-overlay {
+  z-index: 2;
+}
+@media (max-width: 600px) {
+  .arc:has(.arc-host) {
+    gap: 4px;
+  }
+  .arc-host {
+    height: min(100vw, 44dvh);
+  }
+  .arc-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    background: #fff9ed;
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .arc-head h3 {
+    font-size: 1.05rem;
+  }
+  .arc-strip {
+    min-height: 0;
+  }
+}
+.arc-start,
+.arc-opening {
+  text-align: center;
+  width: 100%;
+}
+.arc-opening p {
+  font-weight: 800;
+  font-size: clamp(1.05rem, 2.5vw, 1.4rem);
+  margin: 12px auto;
+  max-width: 42rem;
+}
+.arc-cover {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 35vh, 370px);
+  object-fit: cover;
+  object-position: center 63%;
+  border-radius: 24px;
+}
+.es-world:has(.arc-opening) > .es-ribbon {
+  min-height: 0;
+  padding: 6px 12px;
+  background: #fffaf0;
+}
+.es-world:has(.arc-opening) > .es-ribbon :is(.es-land, .es-buddy, span) {
+  display: none;
+}
+.es-world:has(.arc-opening) > .es-ribbon .es-tools {
+  position: static;
+}
+.arc-opening [data-guide] {
+  margin: 8px auto 15px;
+}
+.es-world:has(.arc-opening) > .arc-start {
+  background: #fffaf1;
+  color: #23264b;
+}
+.arc-start h2 {
+  font-size: 1.35rem;
+  margin: 0 0 12px;
+}
+.arc-host {
+  direction: ltr;
+}
+.arc-map {
+  position: relative;
+}
+.arc-map::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: clamp(1%, var(--position, 5%), 99%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #14755b;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.arc-scene {
+  background: #164252;
+}
+.arc-host canvas {
+  margin-inline: auto !important;
+}

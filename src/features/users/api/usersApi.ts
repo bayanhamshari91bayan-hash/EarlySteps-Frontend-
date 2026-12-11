@@ -23,6 +23,8 @@ const userItemSchema = z.looseObject({
   role: z.string().nullish(),
   emailConfirmed: z.boolean().nullish(),
   childrenCount: z.number().nullish(),
+  /** Registration time (backend 2026-12-10); missing on older deployments. */
+  createdAt: z.string().nullish(),
 });
 
 const usersResponseSchema = z.looseObject({
@@ -47,6 +49,8 @@ export interface AdminUser {
   roleValue: string;
   emailConfirmed: boolean | null;
   childrenCount: number | null;
+  /** ISO registration time, or null when the server did not send a valid one. */
+  createdAt: string | null;
 }
 
 export interface AdminUsersTotals {
@@ -83,6 +87,7 @@ function mapUser(dto: z.infer<typeof userItemSchema>): AdminUser {
     roleValue: dto.role ?? '',
     emailConfirmed: dto.emailConfirmed ?? null,
     childrenCount: dto.childrenCount ?? null,
+    createdAt: dto.createdAt && !Number.isNaN(Date.parse(dto.createdAt)) ? dto.createdAt : null,
   };
 }
 

@@ -10,6 +10,7 @@ import {
   createReport,
   deleteReport,
   downloadReportPdf,
+  fetchAllReports,
   fetchChildReport,
   fetchSpecialistReports,
   updateReport,
@@ -23,7 +24,7 @@ export interface ReportView extends ChildReport {
 }
 
 export interface RoleReports {
-  /** False for roles with no reports endpoint (Admin — BLOCKED BY BACKEND). */
+  /** False for roles with no reports endpoint. */
   isSupported: boolean;
   reports: ReportView[];
   isPending: boolean;
@@ -39,16 +40,23 @@ function newestFirst(a: ReportView, b: ReportView): number {
  * Reports visible to a role:
  * - Specialist: `GET specialist/Reports`.
  * - Parent / Teacher: `GET Reports/child/{id}` for each of their children, merged.
- * - Admin: no endpoint (BLOCKED BY BACKEND).
+ * - Admin: `GET Reports/all` — read-only (backend 2026-12-10).
  */
 export function useRoleReports(role: AreaRole): RoleReports {
   const isSpecialist = role === 'Specialist';
+  const isAdmin = role === 'Admin';
   const usesChildren = role === 'Parent' || role === 'Teacher';
 
   const specialist = useQuery({
     queryKey: queryKeys.reports.specialist(),
     queryFn: fetchSpecialistReports,
     enabled: isSpecialist,
+  });
+
+  const admin = useQuery({
+    queryKey: queryKeys.reports.admin(),
+    queryFn: fetchAllReports,
+    enabled: isAdmin,
   });
 
   const childrenQuery = useChildrenForRole(role);
@@ -60,16 +68,17 @@ export function useRoleReports(role: AreaRole): RoleReports {
     })),
   });
 
-  if (isSpecialist) {
+  if (isSpecialist || isAdmin) {
+    const list = isAdmin ? admin : specialist;
     return {
       isSupported: true,
-      reports: (specialist.data ?? [])
+      reports: (list.data ?? [])
         .map((report) => ({ ...report, childName: report.childName ?? '' }))
         .sort(newestFirst),
-      isPending: specialist.isPending,
-      error: specialist.error,
+      isPending: list.isPending,
+      error: list.error,
       refetch: () => {
-        void specialist.refetch();
+        void list.refetch();
       },
     };
   }

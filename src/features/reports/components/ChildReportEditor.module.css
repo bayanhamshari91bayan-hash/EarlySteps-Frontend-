@@ -6,20 +6,103 @@
   display: grid;
   gap: var(--space-4);
 }
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-3);
-  align-items: center;
-}
 .meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
 }
+.meta svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
 @media (min-width: 48rem) {
-  .fields {
+  .fields,
+  .sections {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Edit / delete icons in the panel header (client revision 2026-12-10). */
+.icons {
+  display: flex;
+  gap: var(--space-2);
+}
+.editIcon {
+  border-color: var(--tone, var(--color-primary));
+  color: var(--tone, var(--color-primary-strong));
+}
+.deleteIcon {
+  border: 1px solid var(--color-danger-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-strong);
+}
+
+/* Saved report, read-only. */
+.view {
+  display: grid;
+  gap: var(--space-4);
+}
+.viewHead {
+  display: grid;
+  gap: var(--space-1);
+}
+.viewTitle {
+  margin: 0;
+  color: var(--tone, var(--color-text));
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+}
+.sections {
+  display: grid;
+  gap: var(--space-4);
+}
+.section {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid rgb(217 119 6 / 0.25);
+  border-inline-start: 4px solid #d97706;
+  border-radius: var(--radius-card);
+  background: #fffbeb;
+  --section-ink: #b45309;
+}
+.section[data-kind='recommendations'] {
+  border-color: color-mix(in srgb, var(--tone, var(--color-primary)) 25%, transparent);
+  border-inline-start-color: var(--tone, var(--color-primary));
+  background: color-mix(in srgb, var(--tone-soft, var(--color-primary-soft)) 55%, white);
+  --section-ink: var(--tone, var(--color-primary-strong));
+}
+.sectionTitle {
+  color: var(--section-ink);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-extrabold);
+}
+.sectionTitle svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+.lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--color-text);
+}
+.lines li::marker {
+  color: var(--section-ink);
 }

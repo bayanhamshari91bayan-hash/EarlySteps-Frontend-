@@ -59,7 +59,7 @@ export function DashboardGreetingBanner({
       actions={actions}
       aside={
         showAvatar ? (
-          <span className={styles.avatarWrap}>
+          <span className={styles.avatarWrap} data-tone={tone}>
             <Avatar name={name} size="xl" shape="circle" className={styles.avatar} />
           </span>
         ) : undefined

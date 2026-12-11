@@ -3,11 +3,13 @@ import {
   BriefcaseMedical,
   CalendarDays,
   ClipboardCheck,
-  Eye,
+  Clock,
+  Mail,
   UserX,
   Users,
+  type LucideIcon,
 } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 
 import { ChildCard, type ChildCardDetail } from '@/components/shared/ChildCard';
@@ -20,9 +22,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, getButtonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ADMIN_PATHS, getAreaPaths } from '@/constants/routes';
-import { useAssessmentStatus } from '@/hooks/api/assessmentStatus';
 import type { ChildSummary } from '@/services/api/childrenLists';
 import { HTTP_STATUS } from '@/services/http/httpStatus';
+import type { UserRole } from '@/types/roles';
 import { formatAge } from '@/utils/age';
 
 import { useAdminUser } from '../api/usersQueries';
@@ -47,54 +49,85 @@ function childDetails(child: ChildSummary): ChildCardDetail[] {
   return details;
 }
 
-/**
- * The child's initial-assessment result for the Admin (client revision 2026-10), from
- * `GET initial-assessment/{childId}/result` (Admin 200 / 404 before completion) — the real overall
- * percentage only, or why there is none. One cached request per child card.
- */
-function AssessmentResultLine({ childId }: { childId: string }) {
-  const status = useAssessmentStatus(childId);
-  const { pathname } = useLocation();
-  let text: ReactNode;
-  switch (status.state) {
-    case 'loading':
-      text = 'جارٍ تحميل نتيجة التقييم الأولي…';
-      break;
-    case 'complete':
-      text = (
-        <>
-          نتيجة التقييم الأولي: <bdi>{`${Math.round(status.result.overallScore).toString()}%`}</bdi>
-        </>
-      );
-      break;
-    case 'incomplete':
-      text = 'لم يكتمل التقييم الأولي';
-      break;
-    case 'unavailable':
-      text = 'نتيجة التقييم الأولي غير متاحة';
-      break;
-    case 'error':
-      text = 'تعذّر تحميل نتيجة التقييم الأولي';
-      break;
-  }
+interface ProfileFact {
+  key: string;
+  label: string;
+  value: number;
+  icon: LucideIcon;
+  tone: 'primary' | 'success' | 'warning';
+}
+
+/** Counts from the parent's real children list (`GET Admin/users/{id}`). */
+function parentFacts(children: readonly ChildSummary[]): ProfileFact[] {
+  const assigned = children.filter((child) => child.specialistName !== null).length;
+  return [
+    { key: 'children', label: 'عدد الأطفال', value: children.length, icon: Users, tone: 'primary' },
+    {
+      key: 'assigned',
+      label: 'لهم أخصائي',
+      value: assigned,
+      icon: BriefcaseMedical,
+      tone: 'success',
+    },
+    {
+      key: 'waiting',
+      label: 'بانتظار أخصائي',
+      value: children.length - assigned,
+      icon: Clock,
+      tone: 'warning',
+    },
+  ];
+}
+
+/** A teacher's or specialist's `childrenCount` as the server counts it. */
+function staffFacts(role: UserRole | null, count: number | null): ProfileFact[] {
+  if (count === null || (role !== 'Teacher' && role !== 'Specialist')) return [];
+  return [
+    {
+      key: 'children',
+      label: role === 'Teacher' ? 'الأطفال في خططه' : 'الأطفال المُسنَدون',
+      value: count,
+      icon: Users,
+      tone: 'primary',
+    },
+  ];
+}
+
+function ProfileFacts({ facts }: { facts: readonly ProfileFact[] }) {
+  if (facts.length === 0) return null;
   return (
-    <div className={styles.assessmentResult}>
-      <p className={styles.assessmentLine} data-state={status.state}>
-        <ClipboardCheck aria-hidden="true" />
-        {text}
-      </p>
-      {/* Client revision 2026-11: the Admin opens the full result (categories and answers). */}
-      {status.state === 'complete' ? (
-        <Link
-          to={getAreaPaths('Admin').childAssessment(childId)}
-          state={{ from: pathname }}
-          className={getButtonClassName({ variant: 'soft', size: 'sm' })}
-        >
-          <Eye aria-hidden="true" />
-          عرض نتيجة التقييم
-        </Link>
-      ) : null}
-    </div>
+    <dl className={styles.facts}>
+      {facts.map((fact) => (
+        <div key={fact.key} className={styles.fact} data-tone={fact.tone}>
+          <dt>
+            <span className={styles.factIcon} aria-hidden="true">
+              <fact.icon />
+            </span>
+            {fact.label}
+          </dt>
+          <dd>{fact.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Opens the child's initial assessment (client revision 2026-12-10: the result is not shown on the
+ * card any more, only on its own page, which also says when it is not completed yet).
+ */
+function AssessmentLink({ child }: { child: ChildSummary }) {
+  const { pathname } = useLocation();
+  return (
+    <Link
+      to={getAreaPaths('Admin').childAssessment(child.id)}
+      state={{ from: pathname }}
+      className={getButtonClassName({ variant: 'outline', size: 'sm' })}
+      aria-label={`التقييم الأولي لـ ${child.fullName}`}
+    >
+      <ClipboardCheck aria-hidden="true" />
+      التقييم الأولي
+    </Link>
   );
 }
 
@@ -160,28 +193,31 @@ export function AdminUserDetailPage() {
   return (
     <div className={styles.page}>
       {backLink}
-      <Card className={styles.profile}>
+      <Card className={styles.profile} data-role={data.role ?? undefined}>
+        <div className={styles.profileBand} aria-hidden="true" />
         <div className={styles.profileHeader}>
-          <Avatar name={data.name} size="lg" shape="circle" />
-          <div className={styles.identity}>
-            <h1 className={styles.name}>{data.name}</h1>
+          <Avatar name={data.name} size="xl" shape="circle" className={styles.profileAvatar} />
+          <div className={styles.profileIdentity}>
+            <h1 className={styles.profileName}>{data.name}</h1>
             {data.email ? (
-              <bdi dir="ltr" className={styles.email}>
+              <bdi dir="ltr" className={styles.profileEmail}>
+                <Mail aria-hidden="true" />
                 {data.email}
               </bdi>
             ) : null}
-          </div>
-          <RoleBadge role={data.role} roleValue={data.roleValue} />
-          {data.emailConfirmed === false ? <Badge tone="warning">البريد غير مؤكَّد</Badge> : null}
-        </div>
-        <dl className={styles.facts}>
-          {data.childrenCount !== null ? (
-            <div className={styles.fact}>
-              <dt>عدد الأطفال</dt>
-              <dd>{data.childrenCount}</dd>
+            <div className={styles.profileBadges}>
+              <RoleBadge role={data.role} roleValue={data.roleValue} />
+              {data.emailConfirmed === null ? null : (
+                <Badge tone={data.emailConfirmed ? 'success' : 'warning'}>
+                  {data.emailConfirmed ? 'البريد مؤكَّد' : 'البريد غير مؤكَّد'}
+                </Badge>
+              )}
             </div>
-          ) : null}
-        </dl>
+          </div>
+        </div>
+        <ProfileFacts
+          facts={isParent ? parentFacts(data.children) : staffFacts(data.role, data.childrenCount)}
+        />
       </Card>
 
       {isParent ? (
@@ -195,15 +231,25 @@ export function AdminUserDetailPage() {
                 <li key={child.id}>
                   <ChildCard
                     name={child.fullName}
+                    tone={child.gender === 'بنت' ? 'violet' : 'primary'}
+                    status={
+                      child.specialistName ? (
+                        <Badge tone="success">له أخصائي</Badge>
+                      ) : (
+                        <Badge tone="warning">بانتظار أخصائي</Badge>
+                      )
+                    }
                     details={childDetails(child)}
-                    children={<AssessmentResultLine childId={child.id} />}
                     footer={
-                      <AssignSpecialistButton
-                        child={child}
-                        onClick={() => {
-                          setAssigning(child);
-                        }}
-                      />
+                      <div className={styles.childActions}>
+                        <AssessmentLink child={child} />
+                        <AssignSpecialistButton
+                          child={child}
+                          onClick={() => {
+                            setAssigning(child);
+                          }}
+                        />
+                      </div>
                     }
                   />
                 </li>

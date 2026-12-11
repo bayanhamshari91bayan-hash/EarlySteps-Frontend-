@@ -16,9 +16,12 @@ import { HTTP_STATUS } from '@/services/http/httpStatus';
 import { useCompleteAssessment, useStartAssessment } from '../api/assessmentMutations';
 import { useAssessmentCategories } from '../api/assessmentQueries';
 import { AssessmentCategoryPicker, PLAY_ALL } from '../components/AssessmentCategoryPicker';
+import { AssessmentGameStep } from '../components/AssessmentGameStep';
 import { AssessmentQuestionRunner, type RunProgress } from '../components/AssessmentQuestionRunner';
 import { AssessmentResults } from '../components/AssessmentResults';
+import { gameItemKey, resolveAssessmentGame } from '../state/assessmentGames';
 import { isAnswerable, categoryProgress } from '../state/assessmentRun';
+import type { AssessmentCategory, AssessmentGameItem } from '../types';
 
 const TITLE = 'التقييم الأولي';
 const EMOJI = '🎯';
@@ -82,6 +85,8 @@ function ParentAssessment({ childId }: { childId: string }) {
   const [isRunning, setIsRunning] = useState(false);
   const [run, setRun] = useState(0);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  // Ready games / tests already saved (`categoryId/slug`), played after the questions.
+  const [played, setPlayed] = useState<ReadonlySet<string>>(new Set());
   const [isFinished, setIsFinished] = useState(false);
 
   const profilePath = paths.childProfile(childId);
@@ -127,6 +132,8 @@ function ParentAssessment({ childId }: { childId: string }) {
   const title = `${TITLE} · ${child.fullName}`;
   const assessment = start.data;
   const allQuestions = assessment?.questions ?? [];
+  const allGames = assessment?.games ?? [];
+  const remainingGames = allGames.filter((item) => !played.has(gameItemKey(item)));
   const backToProfile = (
     <Link to={profilePath} className={getButtonClassName()}>
       العودة إلى ملف الطفل
@@ -143,14 +150,44 @@ function ParentAssessment({ childId }: { childId: string }) {
     else start.mutate(childId, { onSuccess: play });
   };
 
-  const endRun = (progress: RunProgress) => {
+  const finish = (assessmentId: string) => {
+    setIsRunning(false);
+    setIsFinished(true);
+    complete.mutate(assessmentId);
+  };
+
+  /** Back to the intro: the questions answered so far stay answered. */
+  const exitRun = (progress: RunProgress) => {
+    setAnswered(addAll(answered, progress.answered));
+    setIsRunning(false);
+  };
+
+  /** After the questions: the chosen games and tests follow, then the assessment is completed. */
+  const endQuestions = (progress: RunProgress) => {
     const nextAnswered = addAll(answered, progress.answered);
     setAnswered(nextAnswered);
-    setIsRunning(false);
-    if (assessment && allQuestions.every((question) => nextAnswered.has(question.id))) {
-      setIsFinished(true);
-      complete.mutate(assessment.assessmentId);
+    if (!assessment || !allQuestions.every((question) => nextAnswered.has(question.id))) {
+      setIsRunning(false);
+      return;
     }
+    if (remainingGames.length === 0) finish(assessment.assessmentId);
+  };
+
+  const gameSaved = (item: AssessmentGameItem) => {
+    const nextPlayed = new Set(played).add(gameItemKey(item));
+    setPlayed(nextPlayed);
+    if (assessment && allGames.every((game) => nextPlayed.has(gameItemKey(game)))) {
+      finish(assessment.assessmentId);
+    }
+  };
+
+  const progressOf = (category: AssessmentCategory) => {
+    const questions = categoryProgress(allQuestions, category, answered);
+    const games = allGames.filter((item) => item.categoryId === category.id);
+    return {
+      total: questions.total + games.length,
+      done: questions.done + games.filter((item) => played.has(gameItemKey(item))).length,
+    };
   };
 
   const renderCompletion = (assessmentId: string | undefined) => {
@@ -159,6 +196,7 @@ function ParentAssessment({ childId }: { childId: string }) {
         <AssessmentResults
           childName={child.fullName}
           answered={answered.size}
+          games={played.size}
           profilePath={profilePath}
         />
       );
@@ -194,7 +232,7 @@ function ParentAssessment({ childId }: { childId: string }) {
         />
       );
     }
-    if (assessment && allQuestions.length === 0) {
+    if (assessment && allQuestions.length === 0 && allGames.length === 0) {
       return (
         <EmptyState
           icon={<ClipboardX />}
@@ -204,7 +242,11 @@ function ParentAssessment({ childId }: { childId: string }) {
         />
       );
     }
-    if (assessment && allQuestions.some((question) => !isAnswerable(question))) {
+    if (
+      assessment &&
+      (allQuestions.some((question) => !isAnswerable(question)) ||
+        allGames.some((item) => resolveAssessmentGame(item.slug) === null))
+    ) {
       return (
         <EmptyState
           icon={<ClipboardX />}
@@ -220,7 +262,7 @@ function ParentAssessment({ childId }: { childId: string }) {
           childName={child.fullName}
           cards={(categories.data ?? []).map((category) => ({
             category,
-            progress: assessment ? categoryProgress(allQuestions, category, answered) : null,
+            progress: assessment ? progressOf(category) : null,
           }))}
           isLoading={categories.isPending}
           loadError={categories.error}
@@ -234,14 +276,30 @@ function ParentAssessment({ childId }: { childId: string }) {
       );
     }
     const questions = allQuestions.filter((question) => !answered.has(question.id));
+    if (questions.length > 0) {
+      return (
+        <AssessmentQuestionRunner
+          key={run}
+          assessmentId={assessment.assessmentId}
+          questions={questions}
+          finishLabel={remainingGames.length > 0 ? 'التالي' : 'إنهاء التقييم'}
+          onFinished={endQuestions}
+          onExit={exitRun}
+        />
+      );
+    }
+    const [nextGame] = remainingGames;
+    if (!nextGame) return null;
     return (
-      <AssessmentQuestionRunner
-        key={run}
+      <AssessmentGameStep
+        key={gameItemKey(nextGame)}
         assessmentId={assessment.assessmentId}
-        questions={questions}
-        finishLabel="إنهاء التقييم"
-        onFinished={endRun}
-        onExit={endRun}
+        item={nextGame}
+        childAge={child.age ?? null}
+        isLast={remainingGames.length === 1}
+        onSaved={() => {
+          gameSaved(nextGame);
+        }}
       />
     );
   };

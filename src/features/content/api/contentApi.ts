@@ -9,7 +9,9 @@ import {
 
 import { normalizeActivityType, type ActivityType } from '@/services/api/activityType';
 import { toFormData, type FormFields } from '@/services/http/formData';
+import { AppError } from '@/services/http/apiError';
 import { httpClient } from '@/services/http/httpClient';
+import { HTTP_STATUS } from '@/services/http/httpStatus';
 
 import {
   QUESTION_TYPES,
@@ -44,6 +46,9 @@ export const CONTENT_PATHS = {
   assessmentCategory: (categoryId: string) => `initial-assessment/categories/${enc(categoryId)}`,
   assessmentQuestions: 'initial-assessment/questions',
   assessmentQuestion: (questionId: string) => `initial-assessment/questions/${enc(questionId)}`,
+  assessmentGames: 'initial-assessment/games',
+  assessmentGame: (categoryId: string, slug: string) =>
+    `initial-assessment/games/${enc(categoryId)}/${enc(slug)}`,
 } as const;
 
 /* ── Schemas (lenient) ─────────────────────────────────────────────── */
@@ -498,4 +503,53 @@ export async function addQuestionsToAssessment(questionIds: string[]): Promise<v
 
 export async function removeQuestionFromAssessment(questionId: string): Promise<void> {
   await httpClient.delete(CONTENT_PATHS.assessmentQuestion(questionId));
+}
+
+/* ── Ready games and tests in the initial assessment ───────────────── */
+
+/**
+ * `GET initial-assessment/games` (backend change 2026-12-09, BACKEND_REQUESTS §16):
+ * `{ games: [{ categoryId, gameSlug, order }] }` — the ready games and ready tests (code slugs)
+ * chosen per category. A server without the endpoint answers 404: `null` means "not supported".
+ */
+const assessmentGamesSchema = z.looseObject({
+  games: z.array(
+    z.looseObject({
+      categoryId: z.string(),
+      gameSlug: z.string(),
+      order: z.number().nullish(),
+    }),
+  ),
+});
+
+export interface AssessmentGamePick {
+  categoryId: string;
+  slug: string;
+}
+
+export function parseAssessmentGames(data: unknown): AssessmentGamePick[] {
+  return assessmentGamesSchema
+    .parse(data)
+    .games.map((game) => ({ categoryId: game.categoryId, slug: game.gameSlug }));
+}
+
+export async function fetchAssessmentGames(): Promise<AssessmentGamePick[] | null> {
+  try {
+    const { data } = await httpClient.get<unknown>(CONTENT_PATHS.assessmentGames);
+    return parseAssessmentGames(data);
+  } catch (error) {
+    if (error instanceof AppError && error.status === HTTP_STATUS.NOT_FOUND) return null;
+    throw error;
+  }
+}
+
+export async function addGameToAssessment(pick: AssessmentGamePick): Promise<void> {
+  await httpClient.post(CONTENT_PATHS.assessmentGames, {
+    categoryId: pick.categoryId,
+    gameSlugs: [pick.slug],
+  });
+}
+
+export async function removeGameFromAssessment(pick: AssessmentGamePick): Promise<void> {
+  await httpClient.delete(CONTENT_PATHS.assessmentGame(pick.categoryId, pick.slug));
 }

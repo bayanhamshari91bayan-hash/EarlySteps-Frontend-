@@ -3,6 +3,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw';
 import { MOCK_USERS, mockId, registerMockTable, type MockUser } from '../db';
 import { findMockChild, mockChildren } from '../fixtures/children';
 import { mockNotes } from '../fixtures/notes';
+import { mockPlanActivities } from '../fixtures/planActivities';
 import { mockReports } from '../fixtures/reports';
 import { apiUrl, badRequest, forbidden, notFound, requireRole } from '../http';
 
@@ -53,7 +54,15 @@ function userItem(user: MockUser) {
     role: user.roleValue,
     emailConfirmed: true,
     childrenCount: childrenOf(user).length,
+    // Backend 2026-12-10: registration time; the list comes newest first.
+    createdAt: registeredAt(user),
   };
+}
+
+/** A stable registration time per mock user (later users registered later). */
+function registeredAt(user: MockUser): string {
+  const index = MOCK_USERS.indexOf(user);
+  return new Date(Date.UTC(2026, 8, 1 + index, 9)).toISOString();
 }
 
 function filterUsers(request: Request, roles: readonly MockUser['role'][]) {
@@ -72,13 +81,15 @@ function filterUsers(request: Request, roles: readonly MockUser['role'][]) {
     );
 }
 
+/** Like the backend: `totalUsers` counts the filtered list, the per-role totals count everyone. */
 function usersResponse(users: readonly MockUser[]) {
+  const listed = MOCK_USERS.filter((user) => LISTED_ROLES.includes(user.role));
   return {
     totalUsers: users.length,
-    totalParents: users.filter((user) => user.role === 'Parent').length,
-    totalSpecialists: users.filter((user) => user.role === 'Specialist').length,
-    totalTeachers: users.filter((user) => user.role === 'Teacher').length,
-    users: users.map(userItem),
+    totalParents: listed.filter((user) => user.role === 'Parent').length,
+    totalSpecialists: listed.filter((user) => user.role === 'Specialist').length,
+    totalTeachers: listed.filter((user) => user.role === 'Teacher').length,
+    users: [...users].sort((a, b) => registeredAt(b).localeCompare(registeredAt(a))).map(userItem),
   };
 }
 
@@ -107,17 +118,44 @@ export const staffHandlers: HttpHandler[] = [
   http.get(apiUrl('Teacher/dashboard'), ({ request }) => {
     const user = requireRole(request, ['Teacher']);
     if (user instanceof Response) return user;
+    // Live keys (Arabic) + the plan counts and average added 2026-12-10 (specialist rules).
+    const children = mockChildren.filter((child) => child.teacherId === user.id);
+    const notes = mockNotes.filter((note) => note.teacherId === user.id);
+    const rows = mockPlanActivities.filter((row) =>
+      children.some((child) => child.id === row.childId),
+    );
+    const planState = children.map((child) => {
+      const own = rows.filter((row) => row.childId === child.id);
+      if (own.length === 0) return 'none';
+      return own.every((row) => row.isCompleted) ? 'completed' : 'active';
+    });
     return HttpResponse.json({
-      totalChildren: mockChildren.filter((child) => child.teacherId === user.id).length,
-      totalNotes: mockNotes.filter((note) => note.teacherId === user.id).length,
+      'إجمالي الاطفال': children.length,
+      'إجمالي الملاحظات': notes.length,
+      childrenActivePlan: planState.filter((state) => state === 'active').length,
+      childrenCompletedPlan: planState.filter((state) => state === 'completed').length,
+      averagePlanProgress:
+        rows.length === 0
+          ? 0
+          : Math.round((rows.filter((row) => row.isCompleted).length * 100) / rows.length),
     });
   }),
   http.get(apiUrl('specialist/dashboard'), ({ request }) => {
     const user = requireRole(request, ['Specialist']);
     if (user instanceof Response) return user;
+    // Live keys (Arabic, sic) + the plan-status counts added 2026-12-10.
+    const children = mockChildren.filter((child) => child.specialistId === user.id);
+    const planState = children.map((child) => {
+      const rows = mockPlanActivities.filter((row) => row.childId === child.id);
+      if (rows.length === 0) return 'none';
+      return rows.every((row) => row.isCompleted) ? 'completed' : 'active';
+    });
     return HttpResponse.json({
-      totalChildren: mockChildren.filter((child) => child.specialistId === user.id).length,
-      totalReports: mockReports.filter((report) => report.specialistId === user.id).length,
+      'عددالأطفال الكلي': children.length,
+      عددالتقارير: mockReports.filter((report) => report.specialistId === user.id).length,
+      childrenWithoutPlan: planState.filter((state) => state === 'none').length,
+      childrenActivePlan: planState.filter((state) => state === 'active').length,
+      childrenCompletedPlan: planState.filter((state) => state === 'completed').length,
     });
   }),
   http.get(apiUrl('SuperAdmin/dashboard'), ({ request }) => {

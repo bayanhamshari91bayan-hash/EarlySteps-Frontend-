@@ -49,24 +49,18 @@ describe('ParentDashboardPage', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
-  it('renders each child card as the profile link with real info, no button or progress', async () => {
+  it('shows each child with the same avatar card as «أطفالي» (client revision 2026-12-10)', async () => {
     renderDashboard();
     const section = await screen.findByRole('region', { name: 'أطفالي' });
 
     for (const name of ['يوسف', 'نور', 'ريم']) {
       expect(within(section).getByRole('heading', { name })).toBeInTheDocument();
     }
-    const card = within(section).getByRole('link', { name: 'ملف يوسف' });
-    expect(card).toHaveAttribute('href', '/parent/children/c0000000-0000-4000-8000-000000000001');
-    // Real games count from GET Parent/{childId}; client revision 2026-10: no tests or reports.
-    const count = (label: string) => within(card).getByText(label).nextElementSibling?.textContent;
-    await within(card).findByText('الألعاب');
-    expect(count('الألعاب')).toBe('0');
-    expect(within(card).queryByText('الاختبارات')).not.toBeInTheDocument();
-    expect(within(card).queryByText('التقارير')).not.toBeInTheDocument();
-    expect(within(card).getByText('العمر: 7 سنوات')).toBeInTheDocument();
-    // Client revision 2026-10: no "عرض الملف" button and no progress on the card.
-    expect(within(section).queryByText('عرض الملف')).not.toBeInTheDocument();
+    expect(within(section).getByRole('link', { name: 'عرض ملف يوسف' })).toHaveAttribute(
+      'href',
+      '/parent/children/c0000000-0000-4000-8000-000000000001',
+    );
+    expect(within(section).getByText('7 سنوات')).toBeInTheDocument();
     expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /عرض الكل/ })).toHaveAttribute(
       'href',

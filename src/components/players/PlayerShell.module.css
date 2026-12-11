@@ -108,3 +108,16 @@
 .wide {
   max-inline-size: 60rem;
 }
+.page:has(:global(.es-world)) {
+  isolation: isolate;
+}
+.page:has(:global(.es-world)) .main {
+  padding-block: 1.25rem;
+}
+.page:has(:global(.es-world)) .stage {
+  max-inline-size: 60rem;
+}
+.page:has(:global(.es-world)) {
+  position: relative;
+  overflow-x: clip;
+}

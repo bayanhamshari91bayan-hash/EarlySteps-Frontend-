@@ -271,3 +271,14 @@ describe('real games — session (start screen, end screen, replay)', () => {
     );
   });
 });
+
+it('lets children pause and resume balloon movement without changing progress', async () => {
+  const complete = vi.fn();
+  render(<TargetCatch level={CATCH_LEVELS.easy} onComplete={complete} random={fixed} />);
+  const field = screen.getByLabelText('منطقة اللعب');
+  await userEvent.click(screen.getByRole('button', { name: 'ثبّت البالونات' }));
+  expect(field).toHaveAttribute('data-paused', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'حرّك البالونات' }));
+  expect(field).toHaveAttribute('data-paused', 'false');
+  expect(complete).not.toHaveBeenCalled();
+});

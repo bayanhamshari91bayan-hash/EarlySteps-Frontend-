@@ -145,6 +145,35 @@ and is not part of this list.
 - **Request:** add `specialistName` and `teacherName` to `Parent/GetMyChildren` (or `Parent/{id}`)
   and `specialistName` to `Teacher/children` — the app shows them automatically (`childFacts`).
 
+## Client revision batch 2026-12-09
+
+### 16. Ready games in the initial assessment
+
+The Admin wants to choose which ready (learning) games appear in the child's initial assessment.
+The assessment API stores only categories and **questions** (`initial-assessment/categories`,
+`initial-assessment/questions`); a ready game has no questions and no result contract, so the
+frontend cannot store this choice nor send a game result. Needed: a way to add / remove / list
+game activities (or game slugs) in the initial assessment, and an endpoint to save the game's
+result for the assessment.
+
+**Written 2026-12-09 in the backend source (`EarlyLastCode13-10`), not yet deployed:** migration
+`AddInitialAssessmentGames` (two new tables only: `InitialAssessmentSelectedGames`,
+`InitialAssessmentGameResults`), and
+
+- `GET initial-assessment/games` → `{ games: [{ categoryId, gameSlug, order }] }` (Admin);
+- `POST initial-assessment/games` `{ categoryId, gameSlugs: [] }` (category must be in the assessment);
+- `DELETE initial-assessment/games/{categoryId}/{gameSlug}`;
+- `start` → `categories[].games: [{ categoryId, gameSlug, order }]` (games-only assessments allowed);
+- `POST initial-assessment/{assessmentId}/games/{gameSlug}/result` `{ categoryId, score 0–100,
+correctCount?, totalCount?, durationSeconds? }` (Parent; once per game);
+- `complete` needs every game played; scores are the mean of all items (question 100/0, game its
+  score); the result has `categories[].games: [{ gameSlug, score, correctCount, totalCount,
+durationSeconds }]`.
+
+A slug is a ready learning game or a ready test (both in the frontend code). The frontend uses all of
+it; on a server without `initial-assessment/games` (404) it keeps the Admin's choice on the browser
+and says so. To go live: apply the migration (`dotnet ef database update`) and publish the backend.
+
 ## Accounts / data
 
 - **Content:** the shared initial assessment currently has **no categories** (it had two on
@@ -159,3 +188,62 @@ and is not part of this list.
   - the deactivated user **"E2E Test Teacher 6acf46e5 Edited"**;
   - two chat messages "E2E TEST MESSAGE — SAFE TO DELETE" (demo parent → demo specialist,
     2026-10-07).
+
+## 17. Admin users: registration date (written 2026-12-10)
+
+GET Admin/users items now carry createdAt (from ApplicationUser.CreatedAt, existing column, no migration) and the list is ordered newest first. The Admin dashboard shows the five newest accounts; until the backend is republished it says the date is not available yet.
+
+## 18. Admin/users search by email (done 2026-12-10)
+
+`GET Admin/users?Search=` matched only `FullName`, so searching by email found nothing. Backend
+`AdminRepository.GetUsersAsync` now matches the name **or** the email (case-insensitive). No
+migration. Needs the backend republished. The frontend and MSW mock already send/handle `Search`.
+
+## 19. Specialist dashboard: plan status counts (done 2026-12-10)
+
+`GET specialist/dashboard` now also sends `childrenWithoutPlan`, `childrenActivePlan` and
+`childrenCompletedPlan` (backend `SpecialistDashboardResponse` + `SpecialistRepository.GetDashboardAsync`).
+Per assigned child, from the non-cancelled plans' activities: no activity → without plan; every
+activity completed → completed; otherwise active (the three add up to `عددالأطفال الكلي`). No
+migration. Needs the backend republished; until then the dashboard shows only the two old cards.
+Minimum child age on create is also 4 now (`ParentController.ValidateChildRequest`, same republish).
+
+## 20. Admin reads every report — `GET Reports/all` (2026-12-10, done in the local backend, republish needed)
+
+- `ReportsController.GetAllReports`: `[HttpGet("all")]`, `[Authorize(Roles = "Admin")]`, same item shape
+  as `GET specialist/Reports` (newest first).
+- `IReportRepository.GetAllReportsAsync` / `ReportRepository.GetAllReportsAsync`.
+- Frontend: Admin sidebar «التقارير», table with a «الأخصائي» column, view + PDF only (no edit/delete).
+
+## 21. Teacher dashboard stats (2026-12-10, done in the local backend, republish needed)
+
+- `TeacherDashboardResponse` adds `childrenActivePlan`, `childrenCompletedPlan` and
+  `averagePlanProgress` (0–100).
+- `TeacherRepository.GetDashboardAsync` computes them from Children, TrainingPlanActivities and
+  TrainingPlanFeedback (cancelled plans left out, same rules as the specialist). No migration.
+
+## 22. Teacher children with parent and specialist names (2026-12-10, local backend, republish needed)
+
+- `TeacherChildResponse` adds `ParentName` and `SpecialistName` (null when no specialist yet);
+  `TeacherRepository.GetChildrenAsync` fills them. The teacher's child file shows both chips.
+
+
+## 23. Parent child file: specialist and teacher names (2026-12-11) — DONE in backend source
+
+`GET Parent/{childId}` (ChildDetailsResponse) now also returns `specialistName` and `teacherName` (null until assigned). The parent's child header shows «الأخصائي: …» and «المعلم: …». Needs a backend republish.
+
+## 24. Initial assessment: the child's answers per test / game (2026-12-11) — DONE in backend source
+
+- `InitialAssessmentGameResult.AnswersJson` (nvarchar(max), null) — migration `AddInitialAssessmentGameAnswers` (created, NOT applied).
+- `POST initial-assessment/{id}/games/{slug}/result` accepts optional `answers: [{ prompt, childAnswer, correctAnswer, isCorrect }]` (≤ 200 rows, ≤ 500 chars each).
+- The result's `games[]` return `answers` (empty for results saved before).
+- Frontend: a ready test sends each question with the child's choice, the correct answer and the verdict; a learning game sends its end figures (label → value).
+
+## 25. Platform game templates in the plan (done in backend code 2026-12-11, needs publish)
+
+`POST TrainingPlan/specialist/children/{childId}/activities` also accepts `{ gameSlug, gameTitle, gameDescription, categoryName }` without `activityId`: the server uses the game activity with that slug (unique), or creates it (category by name, created if missing; `CreatedById` = specialist), then adds it to the plan. Deleted or non-game slugs → 400. `available-activities` now returns `slug`. No migration.
+
+## 26. Plan games: slug in plan responses + saved once (done in backend code 2026-12-11, needs publish)
+
+- `slug` in the specialist plan, the child list (with `description`, `categoryName`) and the activity detail — without it every plan game opened the default game.
+- `POST TrainingPlan/children/{childId}/activities/{planActivityId}/complete-game` (Parent who owns the child) `{ score?, correctCount?, totalCount?, durationSeconds? }` marks a plan game completed once (second call → 409). Nothing in the plan is replayed (client revision 2026-12-11). No migration.

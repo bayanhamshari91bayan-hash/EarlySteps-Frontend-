@@ -1,0 +1,22 @@
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+  max-inline-size: 11rem;
+}
+
+.group[data-scatter='true'] > :nth-child(3n + 2) {
+  transform: translateY(6px) rotate(-8deg);
+}
+
+.group[data-scatter='true'] > :nth-child(3n) {
+  transform: translateY(-4px) rotate(10deg);
+}
+
+.number {
+  font-family: var(--font-family-display);
+  font-size: 2.5rem;
+  font-weight: var(--font-weight-black);
+  color: #c2410c;
+}

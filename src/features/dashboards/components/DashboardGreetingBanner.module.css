@@ -26,6 +26,14 @@
   color: var(--color-text-on-dark);
 }
 
+/* Light banners (mint, sky): a white circle with the area colour instead of glass. */
+.avatarWrap:is([data-tone='mint'], [data-tone='sky']) .avatar {
+  border-color: var(--color-surface);
+  background: var(--color-surface);
+  color: var(--tone, var(--color-primary-strong));
+  box-shadow: var(--shadow-card);
+}
+
 /* Glass pill links on the gradient (Replit specialist hero buttons). */
 .glassLink {
   display: inline-flex;

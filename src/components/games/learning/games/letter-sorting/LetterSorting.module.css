@@ -1,0 +1,60 @@
+.room {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border-block-end: 10px solid #d6a574;
+  border-radius: var(--radius-card) var(--radius-card) 0.5rem 0.5rem;
+  background: rgb(255 255 255 / 0.55);
+  list-style: none;
+  min-block-size: 7rem;
+}
+
+.item {
+  inline-size: clamp(5.5rem, 22vw, 7rem);
+}
+
+.baskets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3);
+}
+
+.basket {
+  min-block-size: 10rem;
+  overflow: hidden;
+  border-color: #b7793f;
+  background: #fef3c7;
+}
+
+.basketLetter {
+  font-family: var(--font-family-display);
+  font-size: clamp(2.5rem, 9vw, 3.5rem);
+  font-weight: var(--font-weight-black);
+  color: #8a5a2b;
+  line-height: 1;
+}
+
+.basketItems {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: 2.5rem;
+}
+
+.weave {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  inline-size: 100%;
+  block-size: 1.75rem;
+  opacity: 0.5;
+}

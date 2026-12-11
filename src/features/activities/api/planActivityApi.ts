@@ -142,3 +142,40 @@ export function useSubmitPlanActivity(childId: string, planActivityId: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.trainingPlans.all }),
   });
 }
+
+/** A finished plan game's result (no questions in the database). */
+export interface PlanGameResult {
+  score: number;
+  correctCount: number | null;
+  totalCount: number | null;
+  durationSeconds: number;
+}
+
+/**
+ * `POST TrainingPlan/children/{childId}/activities/{planActivityId}/complete-game` (backend
+ * 2026-12-11, Parent only): `{ score, correctCount, totalCount, durationSeconds }` marks the plan
+ * game completed once — a second call → 409 (no replay in the plan, client revision 2026-12-11).
+ */
+export async function completePlanGame(
+  childId: string,
+  planActivityId: string,
+  result: PlanGameResult,
+): Promise<void> {
+  await httpClient.post(
+    `TrainingPlan/children/${encodeURIComponent(childId)}/activities/${encodeURIComponent(planActivityId)}/complete-game`,
+    {
+      score: Math.round(Math.max(0, Math.min(100, result.score))),
+      correctCount: result.correctCount,
+      totalCount: result.totalCount,
+      durationSeconds: Math.max(0, Math.round(result.durationSeconds)),
+    },
+  );
+}
+
+export function useCompletePlanGame(childId: string, planActivityId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (result: PlanGameResult) => completePlanGame(childId, planActivityId, result),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.trainingPlans.all }),
+  });
+}

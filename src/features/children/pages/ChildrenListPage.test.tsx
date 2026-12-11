@@ -26,7 +26,7 @@ describe('ChildrenListPage — parent', () => {
     const cards = within(await list()).getAllByRole('article');
     expect(cards).toHaveLength(3);
     expect(screen.getByRole('heading', { name: 'يوسف' })).toBeInTheDocument();
-    expect(screen.getAllByText('العمر: 7 سنوات').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('7 سنوات').length).toBeGreaterThan(0);
     expect(screen.queryByText(/ولي الأمر:/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'عرض ملف يوسف' })).toHaveAttribute(
       'href',
@@ -91,7 +91,10 @@ describe('ChildrenListPage — parent', () => {
     await userEvent.selectOptions(within(dialog).getByLabelText(/الجنس/), 'بنت');
     await userEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
 
-    expect(await screen.findByText('تمت إضافة سارة إلى قائمة أطفالك.')).toBeInTheDocument();
+    const done = await screen.findByRole('dialog', { name: 'تمت الإضافة بنجاح' });
+    expect(within(done).getByText('تمت إضافة سارة إلى قائمة أطفالك.')).toBeInTheDocument();
+    await userEvent.click(within(done).getByRole('button', { name: 'حسناً' }));
+    expect(screen.queryByRole('dialog', { name: 'تمت الإضافة بنجاح' })).not.toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'سارة' })).toBeInTheDocument();
     expect(received?.get('FullName')).toBe('سارة');
     expect(received?.get('Age')).toBe('6');

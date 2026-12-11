@@ -9,7 +9,8 @@ export interface SectionHeaderProps {
   id: string;
   title: string;
   icon?: LucideIcon;
-  iconTone?: 'primary' | 'accent' | 'success' | 'violet';
+  /** `area` follows the role area's colour (`--tone`), e.g. teal for the specialist. */
+  iconTone?: 'primary' | 'accent' | 'success' | 'violet' | 'area';
   action?: ReactNode;
 }
 
