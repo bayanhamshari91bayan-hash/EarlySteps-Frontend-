@@ -227,7 +227,6 @@ Minimum child age on create is also 4 now (`ParentController.ValidateChildReques
 - `TeacherChildResponse` adds `ParentName` and `SpecialistName` (null when no specialist yet);
   `TeacherRepository.GetChildrenAsync` fills them. The teacher's child file shows both chips.
 
-
 ## 23. Parent child file: specialist and teacher names (2026-12-11) — DONE in backend source
 
 `GET Parent/{childId}` (ChildDetailsResponse) now also returns `specialistName` and `teacherName` (null until assigned). The parent's child header shows «الأخصائي: …» and «المعلم: …». Needs a backend republish.
@@ -247,3 +246,37 @@ Minimum child age on create is also 4 now (`ParentController.ValidateChildReques
 
 - `slug` in the specialist plan, the child list (with `description`, `categoryName`) and the activity detail — without it every plan game opened the default game.
 - `POST TrainingPlan/children/{childId}/activities/{planActivityId}/complete-game` (Parent who owns the child) `{ score?, correctCount?, totalCount?, durationSeconds? }` marks a plan game completed once (second call → 409). Nothing in the plan is replayed (client revision 2026-12-11). No migration.
+
+## 27. Specialist → teacher yes/no questions (client revision 2026-12-11) — DONE in backend, needs publish + migration
+
+Question cards: the specialist adds, edits and deletes yes/no questions about a child for the
+child's teacher (e.g. «هل يميّز الطفل بين حرف ك وحرف ق؟»); the teacher picks «نعم» / «لا» (two
+circles) with an optional note, and may change it.
+
+- Table `ChildTeacherQuestions` (migration `20261211200818_AddChildTeacherQuestions`, **not applied**:
+  the owner runs `Update-Database` / `dotnet ef database update`).
+- `GET ChildQuestions/children/{childId}` — the child's specialist or teacher.
+- `POST ChildQuestions/children/{childId}` `{ text }` (1–300 chars) — the child's specialist; 409
+  when the child has no teacher yet.
+- `PUT ChildQuestions/{questionId}` `{ text }` — the specialist who asked; a changed text clears the
+  answer (the teacher answers again).
+- `PUT ChildQuestions/{questionId}/answer` `{ answer: bool, note?: string (≤500) }` — the child's teacher.
+- `DELETE ChildQuestions/{questionId}` — the specialist who asked.
+- Response: `{ id, childId, specialistId, specialistName, text, answer (null = not answered),
+teacherNote, answeredByName, answeredAt, createdAt }`.
+
+Frontend: tab «أسئلة للمعلم» (specialist child file) and «أسئلة الأخصائي» (teacher child file),
+`features/feedback/components/ChildQuestionsSection.tsx`; MSW mirror in `mocks/handlers/childQuestions.ts`.
+
+## 28. Plan games: rounds, play time and attempts (implemented 2026-12-11, not applied)
+
+- `POST TrainingPlan/children/{childId}/activities/{planActivityId}/complete-game` also takes
+  `answers: [{ prompt, childAnswer, correctAnswer, isCorrect, attempts }]` (max 200 rows, 500 chars
+  per text) and stores `DurationSeconds` and `GameAnswersJson` on `TrainingPlanActivities`.
+- `GET …/{planActivityId}/result` returns `durationSeconds` and `gameAnswers`; the
+  `CorrectAnswers`/`WrongAnswers` casts no longer fail for games saved without counts.
+- Migration `20261211214201_AddPlanGameAnswers` (two nullable columns). **Not applied** — the owner
+  runs `Update-Database`.
+- Frontend: games report rounds through `components/games/shared/roundLog.ts`. «الحرف الناقص»,
+  «استمع وطابق» and the five arcade games send each round; other games send their end figures.
+  The result box (eye in the plan table) shows play time, each round and its attempts.
