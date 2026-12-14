@@ -1,8 +1,8 @@
 # Project Context
 
-## What Early Step is
+## What Early Steps is
 
-Early Step is a web platform for children aged approximately **2–10** who may experience
+Early Steps is a web platform for children aged approximately **2–10** who may experience
 **learning difficulties**. It supports early assessment through tests and games, specialist
 training plans, and progress follow-up by teachers and specialists, with parents involved
 from the start.
@@ -51,7 +51,7 @@ Backend role values are TBD until confirmed from the API documentation.
 
 ## Discovery notes (2026-09-28)
 
-- **Decided:** the product name is **Early Step** (ADR-016). The Replit prototype brands the product **مستكشف القدرات** ("Ability Explorer"). Logo design is still
+- **Decided:** the product name is **Early Steps** (ADR-016). The Replit prototype brands the product **مستكشف القدرات** ("Ability Explorer"). Logo design is still
   **TBD**.
 - Child login: neither the API nor Replit has a child account. Children play inside an adult's
   session (operator role TBD).

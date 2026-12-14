@@ -18,7 +18,7 @@ Discovery audit, 2026-09-28. Sources: written requirements (user brief), Replit 
 
 The Replit project is a **full-stack prototype with its own backend** (Express 5 + PostgreSQL +
 Drizzle, session cookies, integer IDs, English enum values, OpenAI evaluation). **It never calls
-the real Early Step API.** Replit is therefore a **visual/UX reference only**; its data flows,
+the real Early Steps API.** Replit is therefore a **visual/UX reference only**; its data flows,
 permissions and business rules are not evidence of real backend behaviour.
 
 ## Feature matrix
@@ -65,8 +65,8 @@ permissions and business rules are not evidence of real backend behaviour.
 2. **Child age.** API `Age` (number as string) vs Replit/API responses `birthDate`.
 3. **Gender values.** Request `بنت`/`ولد` vs edit response `Female`.
 4. **Activity type value.** Arabic `اختبارات` in responses vs `type=test` query.
-5. **Product name.** _Resolved: **Early Step** (ADR-016)._ Replit UI brand is **مستكشف القدرات** ("Ability Explorer"); project name is
-   **Early Step**. Logo still TBD.
+5. **Product name.** _Resolved: **Early Steps** (ADR-016)._ Replit UI brand is **مستكشف القدرات** ("Ability Explorer"); project name is
+   **Early Steps**. Logo still TBD.
 6. **Games.** Requirements say admin creates games; Replit games are code; API has no game endpoints.
 7. **Training plan vs IEP.** Replit's IEP (free-text goals) vs API's activity-list plan.
 8. **Reports.** Replit: strengths + AI probability; API: title + weaknesses + recommendations.

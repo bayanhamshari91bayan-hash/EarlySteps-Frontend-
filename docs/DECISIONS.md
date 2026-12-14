@@ -10,7 +10,7 @@ Accepted
 
 ### Context
 
-Early Step is a client-rendered, authenticated web app backed by an external API. SEO and
+Early Steps is a client-rendered, authenticated web app backed by an external API. SEO and
 server rendering are not requirements.
 
 ### Decision
@@ -252,7 +252,7 @@ Accepted
 
 Discovery (2026-09-28) showed the Replit project is a full-stack prototype with its own Express +
 PostgreSQL backend (session cookies, integer ids, English enums, OpenAI evaluation) that never
-calls the real Early Step API. Its data model, permissions and several features (rewards, AI
+calls the real Early Steps API. Its data model, permissions and several features (rewards, AI
 risk scoring, notifications, IEP, difficulty, dark mode, EN toggle) have no counterpart in the
 real API.
 
@@ -327,7 +327,7 @@ blue.
 
 ### Decision
 
-- Product name: **Early Step**.
+- Product name: **Early Steps**.
 - Dark mode: **not in scope** for now; light theme only (tokens stay dark-ready).
 - Child-facing UI: the **light assessment style**; the dark test-player style is not used.
 - Contrast: `#0DA2E7` stays the brand/decorative blue; `#0A7AAE` for filled buttons and important
@@ -430,7 +430,7 @@ before backend integration. In Replit most screens are shared by four roles at f
 - **`features/activities`** owns the child-facing catalogues and players (tests + games). Admin
   content CRUD stays planned in `features/content` (ADR-014).
 - **One light visual language.** Replit's dark test player and dark super-admin app are rebuilt in
-  the Early Step light style (ADR-016).
+  the Early Steps light style (ADR-016).
 - **Mock data** stays per feature (features never import each other) but follows one documented
   roster (`docs/MOCK_DATA.md`) so ids, names and facts agree across screens.
 - **Excluded or neutralized:** AI report generation and "AI" branding, risk levels/probabilities,

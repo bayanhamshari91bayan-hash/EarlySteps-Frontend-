@@ -1,10 +1,10 @@
-# CLAUDE.md — Early Step
+# CLAUDE.md — Early Steps
 
 Primary instructions for Claude Code in this repository. Read this first, every session.
 
 ## 1. Project overview
 
-**Early Step** is an Arabic-only, RTL React web app for children aged ~4–10 who may have
+**Early Steps** is an Arabic-only, RTL React web app for children aged ~4–10 who may have
 
 learning difficulties, and for the adults supporting them. Graduation project.
 
@@ -312,7 +312,7 @@ types, `type=test`). Normalize at the boundary only: `constants/backendRoles.ts`
 
 ## 13. Design source of truth
 
-The **existing Early Step Replit application** is the visual source of truth (colors,
+The **existing Early Steps Replit application** is the visual source of truth (colors,
 
 typography, spacing, radius, components, navigation, dashboards, child UI). Its extracted values
 
@@ -320,7 +320,7 @@ are in `docs/DESIGN_SYSTEM.md` (sky-blue primary `#0DA2E7`, amber accent, warm c
 
 Cairo/Tajawal fonts, large soft radii, sidebar 18rem), applied in `src/styles/tokens.css`;
 
-the latest parity review is `docs/VISUAL_QA.md`. **Do not invent a design system or branding.** Approved (ADR-016): product name **Early Step**;
+the latest parity review is `docs/VISUAL_QA.md`. **Do not invent a design system or branding.** Approved (ADR-016): product name **Early Steps**;
 
 **light theme only** (no dark mode); child UI follows the **light assessment style** (not the dark
 

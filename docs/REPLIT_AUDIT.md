@@ -7,7 +7,7 @@ Project: <https://replit.com/@Zainmoneer04/Earlysteps> (private). **Visual refer
 1. Source read from the Replit dev server (Vite serves modules with source maps).
 2. The prototype (frontend + its own Express prototype backend) was **reconstructed and run
    locally** (on this machine) on an embedded Postgres with **local-only seed data** and generated
-   local test accounts for all five roles. Nothing touched the real Early Step API; AI and email
+   local test accounts for all five roles. Nothing touched the real Early Steps API; AI and email
    integrations were disabled. The local copy lives outside this repo.
 3. Every screen was inspected live as Parent, Teacher, Specialist, Admin and SuperAdmin, in light
    and dark themes, at 1440 px (desktop), 820 px (tablet) and 500 px (browser minimum; smaller
@@ -18,7 +18,7 @@ Visual values: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md). Components:
 [`UI_COMPONENT_INVENTORY.md`](UI_COMPONENT_INVENTORY.md). Mapping:
 [`UI_MIGRATION_MAP.md`](UI_MIGRATION_MAP.md).
 
-Brand shown in the UI: **مستكشف القدرات** (brain icon in a sky tile) — **not used**; the new app is **Early Step** (ADR-016).
+Brand shown in the UI: **مستكشف القدرات** (brain icon in a sky tile) — **not used**; the new app is **Early Steps** (ADR-016).
 
 ---
 

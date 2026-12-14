@@ -1,6 +1,6 @@
-# Game engine — Early Step games (client revision 2026-10)
+# Game engine — Early Steps games (client revision 2026-10)
 
-Early Step ships five reusable, child-friendly **game engines**. They are frontend product code;
+Early Steps ships five reusable, child-friendly **game engines**. They are frontend product code;
 every game the child plays is a **real backend Activity of type `game`**: its title, icon, questions,
 options and saved result come from the API. Nothing about a child's game (assignment, answers,
 score, completion) is invented or stored only in the browser.

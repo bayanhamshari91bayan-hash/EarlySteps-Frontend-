@@ -1,4 +1,4 @@
-# UI completeness audit — Replit → Early Step (2026-09-29)
+# UI completeness audit — Replit → Early Steps (2026-09-29)
 
 > **Update 2026-10-06 (backend integration branch):** the notifications menu was removed — the
 > backend has no notifications API, so the bell is disabled ("قريباً"). Several screens now show
@@ -6,7 +6,7 @@
 > See `BACKEND_INTEGRATION_STATUS.md`.
 
 Final comparison of the Replit screen inventory (`REPLIT_AUDIT.md` §1, 23 screens + sub-views)
-against the Early Step React app after the complete UI migration pass (ADR-019).
+against the Early Steps React app after the complete UI migration pass (ADR-019).
 
 **Scope reminder:** UI only. Every screen uses local mock data (`docs/MOCK_DATA.md`); nothing
 calls the backend, nothing is persisted, and all role areas are temporarily unguarded.
@@ -27,9 +27,9 @@ Status legend: **Implemented** · **Excluded** (intentionally not migrated, reas
 
 ## Screens
 
-| #   | Replit screen                               | Early Step equivalent                                                                | Route(s)                                        | Status      | Intentional differences                                                                                                                                                                                               |
+| #   | Replit screen                               | Early Steps equivalent                                                                | Route(s)                                        | Status      | Intentional differences                                                                                                                                                                                               |
 | --- | ------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Landing                                     | `features/landing` LandingPage                                                       | `/`                                             | Implemented | No fabricated stats; hero wrap/scroll-hint bugs fixed; Early Step brand.                                                                                                                                              |
+| 1   | Landing                                     | `features/landing` LandingPage                                                       | `/`                                             | Implemented | No fabricated stats; hero wrap/scroll-hint bugs fixed; Early Steps brand.                                                                                                                                              |
 | 2   | Login                                       | `features/auth` LoginPage                                                            | `/login`                                        | Implemented | Validates locally only ("UI only" notice); no session.                                                                                                                                                                |
 | 3   | Register (role picker)                      | `features/auth` RegisterPage                                                         | `/register`                                     | Implemented | Public registration is parent-only (fixed account-type card instead of 3 role cards).                                                                                                                                 |
 | 4   | Forgot password                             | `features/auth` ForgotPasswordPage                                                   | `/forgot-password`                              | Implemented | Brand gradient panel instead of stone/emerald dialect; no fake "email sent".                                                                                                                                          |
@@ -37,7 +37,7 @@ Status legend: **Implemented** · **Excluded** (intentionally not migrated, reas
 | 6   | Parent / Admin dashboard                    | ParentDashboardPage; AdminDashboardPage                                              | `/parent/dashboard`, `/admin/dashboard`         | Implemented | Admin gets its own overview (Replit showed admins the parent page). No "85%", rewards, leaderboard, insights or charts.                                                                                               |
 | 7   | Teacher dashboard                           | TeacherDashboardPage                                                                 | `/teacher/dashboard`                            | Implemented | Neutral journey status instead of risk pills; gender as text (Replit emoji was wrong); only real mock counts.                                                                                                         |
 | 8   | Specialist dashboard                        | SpecialistDashboardPage                                                              | `/specialist/dashboard`                         | Implemented | "High risk" stat replaced by "بانتظار خطة تدريبية"; child cards keep "تقرير جديد".                                                                                                                                    |
-| 9   | Super Admin panel (4 tabs)                  | SuperAdminPanelPage                                                                  | `/super-admin`                                  | Implemented | Light Early Step style inside the shared shell (Replit: separate dark app). Delete user removes from local state only; "تغيير الدور" is a disabled "قريباً" (Replit had no edit form).                                |
+| 9   | Super Admin panel (4 tabs)                  | SuperAdminPanelPage                                                                  | `/super-admin`                                  | Implemented | Light Early Steps style inside the shared shell (Replit: separate dark app). Delete user removes from local state only; "تغيير الدور" is a disabled "قريباً" (Replit had no edit form).                                |
 | 10  | Children list + add dialog                  | ChildrenListPage + AddChildDialog                                                    | `/{role}/children`                              | Implemented | Parent-only add (API: parents create children); staff cards show the parent name; developmental age omitted.                                                                                                          |
 | 11  | Child profile (3 tabs + assign modal)       | ChildProfilePage + AssignActivityDialog                                              | `/{role}/children/:childId`                     | Implemented | Added "التقييمات" tab; skills radar replaced by summary cards; assign activity for staff only; "إنشاء تقرير AI" omitted; header count pills omitted; edit child disabled "قريباً".                                    |
 | 12  | Education plans (IEP)                       | `features/training-plans` ChildPlansPage + PlanFormDialog                            | `/{role}/children/:childId/plans`               | Implemented | Create only (no edit/delete) for Specialist/Admin, saved locally; timeline field replaced by start/review dates; status shown with text + icon.                                                                       |
@@ -55,7 +55,7 @@ Status legend: **Implemented** · **Excluded** (intentionally not migrated, reas
 
 ## Games (Replit #16 sub-views)
 
-| Replit game                 | Early Step id      | Status      | Intentional differences / fixes                                                                            |
+| Replit game                 | Early Steps id      | Status      | Intentional differences / fixes                                                                            |
 | --------------------------- | ------------------ | ----------- | ---------------------------------------------------------------------------------------------------------- |
 | مطابقة البطاقات             | `memory-match`     | Implemented | Mirrored-glyph (backface) bug fixed; named card buttons; attempts + pairs counters.                        |
 | الكلمات المتقاطعة (reading) | `word-reading`     | Implemented | Feedback in words + icon (Replit: small red icon only).                                                    |
@@ -71,7 +71,7 @@ Status legend: **Implemented** · **Excluded** (intentionally not migrated, reas
 
 ## Assessment sections (Replit #17 sub-views)
 
-| Replit mini-game | Early Step section | Status      |
+| Replit mini-game | Early Steps section | Status      |
 | ---------------- | ------------------ | ----------- |
 | Reading          | الحروف والقراءة    | Implemented |
 | Math             | الأرقام والحساب    | Implemented |
@@ -81,7 +81,7 @@ Status legend: **Implemented** · **Excluded** (intentionally not migrated, reas
 
 ## Shell and shared UI
 
-| Replit element                           | Early Step                                          | Status      | Notes                                                 |
+| Replit element                           | Early Steps                                          | Status      | Notes                                                 |
 | ---------------------------------------- | --------------------------------------------------- | ----------- | ----------------------------------------------------- |
 | Sidebar, user badge, nav                 | DashboardLayout + SidebarContent + `areaNavigation` | Implemented | Unread badge anchored on the icon (Replit: detached). |
 | Mobile header + drawer                   | DashboardLayout + MobileNavDrawer                   | Implemented | Drawer opens from the right (Replit: wrong side).     |

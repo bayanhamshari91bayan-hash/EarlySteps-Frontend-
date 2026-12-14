@@ -11,7 +11,7 @@ items without confirmation.
 - Five roles: Parent, Teacher, Specialist, Admin, SuperAdmin.
 - Role-based dashboards.
 - Part of the app is used directly by young children (2–10).
-- Visual design follows the existing Early Step Replit app.
+- Visual design follows the existing Early Steps Replit app.
 
 ## Modules
 

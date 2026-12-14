@@ -21,7 +21,7 @@ Related: [`REPLIT_AUDIT.md`](REPLIT_AUDIT.md) (per-screen audit),
 
 | Decision               | Outcome                                                                                                                                                                    |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product name           | **Early Step** (Replit's "مستكشف القدرات" is not used)                                                                                                                     |
+| Product name           | **Early Steps** (Replit's "مستكشف القدرات" is not used)                                                                                                                     |
 | Dark mode              | **Not in scope** — light theme only (tokens stay dark-ready)                                                                                                               |
 | Child-facing direction | **Light assessment style** (mint→blue→lavender canvas, white cards) — the dark test-player style is **not** used                                                           |
 | Contrast               | Keep `#0DA2E7` as brand/decorative blue; use `#0A7AAE` for filled buttons and important text; dark text on amber                                                           |
