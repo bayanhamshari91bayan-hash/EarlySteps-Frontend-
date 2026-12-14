@@ -24,6 +24,8 @@ import {
 } from '@/components/games';
 import {
   AnswerTile,
+  questionSpeech,
+  ReadAloudButton,
   CHOICE_HINTS,
   nextChoiceSelection,
   PlayerShell,
@@ -191,6 +193,12 @@ function PlanActivityRun({ childId, detail, exitTo, isPractice = false, onRestar
         <h2 className={styles.question} ref={questionRef} tabIndex={-1}>
           {question.text}
         </h2>
+        <ReadAloudButton
+          text={questionSpeech(
+            question.text,
+            question.options.map((option) => option.text),
+          )}
+        />
         <ServerImage
           path={question.imageUrl}
           mediaKey={mediaKeys.question(question.id)}

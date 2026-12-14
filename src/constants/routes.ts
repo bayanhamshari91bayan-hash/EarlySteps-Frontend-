@@ -51,8 +51,6 @@ export const AREA_SEGMENTS = {
   childAssessment: 'children/:childId/assessment',
   /** Teacher feedback notes for a child (Teacher only). */
   childNotes: 'children/:childId/notes',
-  tests: 'tests',
-  testPlay: 'tests/:testId/play',
   games: 'games',
   gamePlay: 'games/:gameId/play',
   assessment: 'assessment/:childId',
@@ -107,7 +105,6 @@ export interface AreaPaths {
   root: string;
   dashboard: string;
   children: string;
-  tests: string;
   games: string;
   reports: string;
   reportCreate: string;
@@ -116,7 +113,6 @@ export interface AreaPaths {
   childPlans: (childId: string) => string;
   childAssessment: (childId: string) => string;
   childNotes: (childId: string) => string;
-  testPlay: (testId: string) => string;
   gamePlay: (gameId: string) => string;
   assessment: (childId: string) => string;
   reportDetail: (reportId: string) => string;
@@ -134,7 +130,6 @@ export function getAreaPaths(role: AreaRole): AreaPaths {
     root,
     dashboard: at(AREA_SEGMENTS.dashboard),
     children: at(AREA_SEGMENTS.children),
-    tests: at(AREA_SEGMENTS.tests),
     games: at(AREA_SEGMENTS.games),
     reports: at(AREA_SEGMENTS.reports),
     reportCreate: at(AREA_SEGMENTS.reportCreate),
@@ -143,7 +138,6 @@ export function getAreaPaths(role: AreaRole): AreaPaths {
     childPlans: withId(AREA_SEGMENTS.childPlans, ':childId'),
     childAssessment: withId(AREA_SEGMENTS.childAssessment, ':childId'),
     childNotes: withId(AREA_SEGMENTS.childNotes, ':childId'),
-    testPlay: withId(AREA_SEGMENTS.testPlay, ':testId'),
     gamePlay: withId(AREA_SEGMENTS.gamePlay, ':gameId'),
     assessment: withId(AREA_SEGMENTS.assessment, ':childId'),
     reportDetail: withId(AREA_SEGMENTS.reportDetail, ':reportId'),

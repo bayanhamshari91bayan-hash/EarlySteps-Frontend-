@@ -30,8 +30,8 @@ describe('ChildAssessmentPage — Admin (client revision 2026-11)', () => {
     expect(eye).toHaveAttribute('aria-expanded', 'true');
     // Every question with the child's answer and the verdict.
     expect(screen.getAllByText(/إجابة صحيحة|إجابة غير صحيحة/).length).toBeGreaterThan(0);
-    // A ready test's saved answers under it (backend change 2026-12-11).
-    const testAnswers = screen.getByRole('list', { name: 'إجابات «اختبار الحروف 2»' });
+    // A removed ready test's saved answers stay readable (2026-12-11; tests removed 2026-12-12).
+    const testAnswers = screen.getByRole('list', { name: 'إجابات «اختبار جاهز محذوف»' });
     expect(within(testAnswers).getByText('اختر الحرف «س»')).toBeInTheDocument();
     expect(within(testAnswers).getByText('ش')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'رجوع' })).toHaveAttribute('href', '/admin/users');

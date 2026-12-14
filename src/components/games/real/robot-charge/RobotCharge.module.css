@@ -1,0 +1,141 @@
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The workshop: a dark panel with soft cyan light. */
+.lab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4) var(--space-3);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 50% 30%, rgb(56 189 248 / 0.35), transparent 60%),
+    linear-gradient(180deg, #1e3a5f, #0f172a);
+}
+
+.question {
+  margin: 0;
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-black);
+  text-align: center;
+}
+
+.robot {
+  inline-size: clamp(7rem, 30vw, 10rem);
+  block-size: auto;
+}
+
+.hop {
+  animation: hop 0.5s ease;
+}
+
+@keyframes hop {
+  50% {
+    transform: translateY(-0.6rem);
+  }
+}
+
+.battery {
+  display: grid;
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+  gap: 0.3rem;
+  align-self: center;
+  inline-size: min(100%, 26rem);
+  padding: 0.35rem;
+  border: 3px solid #334155;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  /* Charges left → right like a real battery icon. */
+  direction: ltr;
+}
+
+.cell {
+  block-size: 1.6rem;
+  border-radius: 0.3rem;
+  background: var(--color-surface-muted);
+  transition: background-color 0.3s ease;
+}
+
+.full {
+  background: #22c55e;
+}
+
+.full[data-cell='0'],
+.full[data-cell='1'] {
+  background: #f97316;
+}
+
+.missed {
+  background: repeating-linear-gradient(
+    45deg,
+    #cbd5e1,
+    #cbd5e1 0.3rem,
+    #e2e8f0 0.3rem,
+    #e2e8f0 0.6rem
+  );
+}
+
+.status {
+  margin: 0;
+  min-block-size: 1.5em;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.choice {
+  min-inline-size: 5rem;
+  padding: var(--space-3) var(--space-4);
+  border: 3px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-black);
+  cursor: pointer;
+}
+
+.choice:hover {
+  border-color: var(--color-primary);
+}
+
+.choice:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.shake {
+  animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hop,
+  .shake,
+  .cell {
+    transition: none;
+    animation: none;
+  }
+}

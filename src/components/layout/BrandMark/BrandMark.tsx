@@ -13,7 +13,7 @@ export interface BrandMarkProps {
 }
 
 /**
- * Official Early Step logo + name. The logo is decorative here because the name
+ * Official Early Steps logo + name. The logo is decorative here because the name
  * is always shown next to it; the Latin name is isolated for correct RTL rendering.
  */
 export function BrandMark({ size = 'md', tone = 'default' }: BrandMarkProps) {

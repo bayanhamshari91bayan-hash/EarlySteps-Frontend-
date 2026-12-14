@@ -1,6 +1,6 @@
 import type { Difficulty, SortLevel } from '../types';
 
-/** Early Step educational content for «رتّب وطابق»: put every object in its place. */
+/** Early Steps educational content for «رتّب وطابق»: put every object in its place. */
 export const SORT_LEVELS: Readonly<Record<Difficulty, SortLevel>> = {
   easy: {
     zones: [

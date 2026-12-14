@@ -177,7 +177,6 @@ describe('ChildPlansPage — specialist', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'إضافة أنشطة' }));
     const dialog = await screen.findByRole('dialog', { name: 'إضافة أنشطة إلى الخطة' });
-    await userEvent.click(within(dialog).getByRole('tab', { name: /الألعاب/ }));
     expect(await within(dialog).findByText('صيد الحروف')).toBeInTheDocument();
     await userEvent.click(
       within(dialog).getByRole('checkbox', { name: 'اختيار «صيد حروف الحيوانات»' }),
@@ -204,7 +203,6 @@ describe('ChildPlansPage — specialist', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'إضافة أنشطة' }));
     const dialog = await screen.findByRole('dialog', { name: 'إضافة أنشطة إلى الخطة' });
-    await userEvent.click(within(dialog).getByRole('tab', { name: /الألعاب/ }));
     expect(await within(dialog).findByText('دفتر التتبّع')).toBeInTheDocument();
     expect(within(dialog).getAllByText('من ألعاب المنصة').length).toBeGreaterThan(1);
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'اختيار «دفتر التتبّع»' }));
@@ -256,7 +254,7 @@ describe('ChildPlansPage — specialist', () => {
     expect(posted).toHaveLength(count);
   });
 
-  it('shows tests and games together, and only games in the games tab', async () => {
+  it('shows tests and games together, with no tests / games tabs (2026-12-12)', async () => {
     renderPlans('Specialist', YOUSEF);
     await screen.findByRole('table', { name: 'أنشطة الخطة التدريبية' });
 
@@ -264,10 +262,12 @@ describe('ChildPlansPage — specialist', () => {
     const dialog = await screen.findByRole('dialog', { name: 'إضافة أنشطة إلى الخطة' });
     expect(await within(dialog).findByText('مطابقة البطاقات')).toBeInTheDocument();
     expect(within(dialog).getByText('اختبار الحروف')).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('tab', { name: /الألعاب/ }));
-
-    expect(within(dialog).getByText('مطابقة البطاقات')).toBeInTheDocument();
-    expect(within(dialog).queryByText('اختبار الحروف')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('tablist', { name: 'نوع النشاط' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('tab')).not.toBeInTheDocument();
+    // No longer offered, even when saved on the server (2026-12-12).
+    expect(within(dialog).queryByText('لعبة الذاكرة')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('رتّب وطابق')).not.toBeInTheDocument();
+    expect(within(dialog).getByText('قطار الترتيب')).toBeInTheDocument();
   });
 
   it('removes an activity only after confirmation (DELETE by catalogue activity id)', async () => {

@@ -3,6 +3,8 @@ export { RealGameSession, type RealGameSessionProps } from './RealGameSession';
 export {
   DEFAULT_REAL_GAME,
   difficultyForAge,
+  isRetiredRealGame,
+  OFFERED_REAL_GAME_LIST,
   REAL_GAME_LIST,
   REAL_GAMES,
   resolveRealGame,

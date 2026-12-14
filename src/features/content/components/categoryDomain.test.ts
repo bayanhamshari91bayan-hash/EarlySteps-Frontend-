@@ -17,7 +17,7 @@ describe('domainForCategory', () => {
   it('counts the offered games of each group', () => {
     expect(templateCount('letters')).toBe(9);
     expect(templateCount('reading')).toBe(1);
-    expect(templateCount('math')).toBe(7);
+    expect(templateCount('math')).toBe(10);
     expect(templateCount('thinking')).toBe(5);
   });
 });

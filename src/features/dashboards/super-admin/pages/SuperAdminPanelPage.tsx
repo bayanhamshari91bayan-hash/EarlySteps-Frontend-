@@ -18,7 +18,7 @@ export interface SuperAdminPanelPageProps {
 }
 
 /**
- * Super Admin panel (Replit `/admin`) in the Early Step light language: dashboard stats, users and
+ * Super Admin panel (Replit `/admin`) in the Early Steps light language: dashboard stats, users and
  * children from the Super Admin endpoints. Read-only — the API offers no user management actions.
  */
 export function SuperAdminPanelPage({ userName }: SuperAdminPanelPageProps) {

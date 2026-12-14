@@ -33,7 +33,7 @@ function formText(form: FormData, name: string): string {
 }
 
 /** Minimal valid-looking PDF bytes for the download mock. */
-const FAKE_PDF = '%PDF-1.4\n% Early Step mock report\n%%EOF\n';
+const FAKE_PDF = '%PDF-1.4\n% Early Steps mock report\n%%EOF\n';
 
 /** Reports. Response shapes NOT LIVE-VERIFIED (undocumented in Swagger). */
 export const reportsHandlers: HttpHandler[] = [

@@ -1,6 +1,6 @@
 import type { Difficulty, SequenceLevel } from '../types';
 
-/** Early Step educational content for «قطار الترتيب»: put the wagons in order. */
+/** Early Steps educational content for «قطار الترتيب»: put the wagons in order. */
 export const SEQUENCE_LEVELS: Readonly<Record<Difficulty, SequenceLevel>> = {
   easy: {
     stages: [

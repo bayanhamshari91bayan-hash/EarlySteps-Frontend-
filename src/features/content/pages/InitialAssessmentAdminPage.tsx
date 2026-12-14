@@ -34,7 +34,13 @@ import {
 import { AssessmentMembershipCheckbox } from '../components/AssessmentMembershipCheckbox';
 import { domainForCategory } from '../components/categoryDomain';
 import { categoryLook } from '../components/categoryLook';
-import { LEARNING_GAME_LIST, READY_TESTS, readyTestsFor } from '@/components/games';
+import {
+  LEARNING_GAME_LIST,
+  LEARNING_GAMES,
+  READY_TESTS,
+  readyTestFor,
+  readyTestsFor,
+} from '@/components/games';
 
 import { ContentPage } from '../components/ContentPage';
 import { GameTemplatesSection } from '../components/GameTemplatesSection';
@@ -62,6 +68,13 @@ interface PickProps {
 interface GamePickProps {
   games: ReadonlySet<string>;
   onPickGame: (slug: string, include: boolean) => void;
+  /** Saved on the server per category: old slugs the app no longer knows can be removed. */
+  showStale?: boolean;
+}
+
+/** A chosen slug that is neither a learning game nor a ready test of this app (e.g. old tests). */
+function isStaleSlug(slug: string): boolean {
+  return !Object.hasOwn(LEARNING_GAMES, slug) && readyTestFor(slug) === null;
 }
 
 /** All questions added → true, all removed → false, otherwise unknown / partial (mixed). */
@@ -171,8 +184,10 @@ function CategoryPicks({
   show,
   games,
   onPickGame,
+  showStale = false,
   ...pickProps
 }: { category: Category; show: Show } & PickProps & GamePickProps) {
+  const stale = showStale ? [...games].filter(isStaleSlug) : [];
   const query = useCategoryQuestions(category.id);
   const look = categoryLook(category.name);
   const Icon = look.icon;
@@ -214,6 +229,31 @@ function CategoryPicks({
         emptyTitle=""
         onRetry={() => void query.refetch()}
       />
+      {stale.length > 0 ? (
+        <div className={page.readyGames} role="alert">
+          <p className={page.readyTitle}>عناصر قديمة لم تعد موجودة في الموقع</p>
+          <p className={page.muted}>
+            هذه الألعاب أو الاختبارات ما زالت مختارة في التقييم لكنها حُذفت من الموقع، فلا يستطيع
+            الطفل حلّها ولا يمكن إنهاء التقييم. أزلها من التقييم.
+          </p>
+          <ul aria-label={`عناصر قديمة: ${category.name}`}>
+            {stale.map((slug) => (
+              <li key={slug}>
+                <code dir="ltr">{slug}</code>{' '}
+                <button
+                  type="button"
+                  className={getButtonClassName({ variant: 'outline', size: 'sm' })}
+                  onClick={() => {
+                    onPickGame(slug, false);
+                  }}
+                >
+                  إزالة من التقييم
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {query.data && available === 0 ? <p className={page.none}>{emptyText}</p> : null}
       {groups.length > 0 ? (
         <ul className={page.activityGrid} aria-label={`أنشطة ${category.name}`}>
@@ -308,6 +348,14 @@ export function InitialAssessmentAdminPage() {
       ).length +
       READY_TESTS.filter((test) => chosenDomains.has(test.domain) && localGames.has(test.slug))
         .length;
+  // Old picks (removed tests/games) block the child's assessment from completing.
+  const staleCategories = onServer
+    ? chosen.filter((category) =>
+        (serverGames.data ?? []).some(
+          (pick) => pick.categoryId === category.id && isStaleSlug(pick.slug),
+        ),
+      )
+    : [];
   const chosenTests = totals?.groups.filter((group) => groupState(group, actions) === true).length;
   const chosenActivities = chosenTests === undefined ? null : chosenTests + chosenGames;
 
@@ -327,6 +375,13 @@ export function InitialAssessmentAdminPage() {
       title="التقييم المبدئي"
       subtitle="اختر التصنيفات التي يتكوّن منها التقييم، ثم اختر الاختبارات والألعاب من كل تصنيف."
     >
+      {staleCategories.length > 0 ? (
+        <p className={page.none} role="alert">
+          {`في التقييم ألعاب أو اختبارات قديمة حُذفت من الموقع وتمنع إنهاء التقييم، في: ${staleCategories
+            .map((category) => category.name)
+            .join('، ')}. افتح التصنيف وأزلها.`}
+        </p>
+      ) : null}
       <ApiErrorAlert error={toggleCategory.error} />
       <ApiErrorAlert error={pickQuestions.error} />
       <QueryStatus
@@ -491,6 +546,7 @@ export function InitialAssessmentAdminPage() {
                       pending={pickQuestions.isPending}
                       onPick={onPick}
                       games={picksFor(category.id)}
+                      showStale={onServer}
                       onPickGame={(slug, include) => {
                         pickGame(category.id, slug, include);
                       }}

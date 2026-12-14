@@ -20,6 +20,8 @@ export {
   DEFAULT_REAL_GAME,
   difficultyForAge,
   DIFFICULTIES,
+  isRetiredRealGame,
+  OFFERED_REAL_GAME_LIST,
   REAL_GAME_LIST,
   REAL_GAME_SLUGS,
   REAL_GAMES,

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { RoleAreaContext } from '@/hooks/useRoleArea';
@@ -6,42 +6,8 @@ import { renderInRouter } from '@/test/renderWithRouter';
 
 import { ActivityCatalog } from '../components/ActivityCatalog';
 import { GAMES } from '../data/games';
-import { TESTS } from '../data/tests';
 
 import { GamesCatalogPage } from './GamesCatalogPage';
-import { TestsCatalogPage } from './TestsCatalogPage';
-
-describe('TestsCatalogPage', () => {
-  it('renders every test with a role-scoped start link', () => {
-    renderInRouter(<TestsCatalogPage />);
-    const list = screen.getByRole('list', { name: 'قائمة الاختبارات' });
-
-    expect(within(list).getAllByRole('article')).toHaveLength(TESTS.length);
-    expect(screen.getByRole('link', { name: 'ابدأ: اختبار الأعداد' })).toHaveAttribute(
-      'href',
-      '/parent/tests/numbers-test/play',
-    );
-  });
-
-  it('filters by category and updates the chip state and count', async () => {
-    renderInRouter(<TestsCatalogPage />);
-    const mathChip = screen.getByRole('button', { name: /الرياضيات/ });
-
-    await userEvent.click(mathChip);
-
-    expect(mathChip).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /الكل/ })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getAllByRole('article')).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 2, name: 'الرياضيات' })).toBeInTheDocument();
-    expect(screen.getByText('اختبار واحد في هذا التصنيف')).toBeInTheDocument();
-  });
-
-  it('shows no percentages or AI claims', () => {
-    renderInRouter(<TestsCatalogPage />);
-
-    expect(screen.queryByText(/%|ذكي|AI/)).not.toBeInTheDocument();
-  });
-});
 
 describe('GamesCatalogPage', () => {
   it('links games to the current role area', () => {

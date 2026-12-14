@@ -3,7 +3,12 @@ import { Guide } from '@/components/games/shared/Adventure';
 import { mediaKeys } from '@/services/media/localMedia';
 import type { ReactNode, Ref } from 'react';
 
-import { CHOICE_HINTS, QuestionProgress } from '@/components/players';
+import {
+  CHOICE_HINTS,
+  QuestionProgress,
+  questionSpeech,
+  ReadAloudButton,
+} from '@/components/players';
 import { ServerImage } from '@/components/shared/ServerImage';
 
 import type { GameQuestion, GameTemplate } from '../types';
@@ -25,7 +30,7 @@ export interface GameStageProps {
 }
 
 /**
- * The shared Early Step game stage: the game's identity, progress, the real question (text and
+ * The shared Early Steps game stage: the game's identity, progress, the real question (text and
  * image from the server), a short instruction, the challenge and the controls.
  */
 export function GameStage({
@@ -65,6 +70,12 @@ export function GameStage({
         <h2 ref={promptRef} tabIndex={-1} className={styles.promptText}>
           {question.text || 'مهمة جديدة'}
         </h2>
+        <ReadAloudButton
+          text={questionSpeech(
+            question.text,
+            question.options.map((option) => option.text),
+          )}
+        />
         <ServerImage
           path={question.imageUrl}
           mediaKey={mediaKeys.question(question.id)}

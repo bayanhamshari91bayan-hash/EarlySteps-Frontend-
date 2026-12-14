@@ -14,14 +14,18 @@ import { LEARNING_GAME_SLUGS } from '../types';
 
 describe('learning games — registry', () => {
   it('has the 35 original games plus the «مغامرة الحروف» prototype, all unique', () => {
-    expect(LEARNING_GAME_SLUGS).toHaveLength(36);
-    expect(new Set(LEARNING_GAME_SLUGS).size).toBe(36);
+    // + the three number games (2026-12-12) after the prototype.
+    expect(LEARNING_GAME_SLUGS).toHaveLength(39);
+    expect(new Set(LEARNING_GAME_SLUGS).size).toBe(39);
     // The original 35 are unchanged and keep their order; the prototype is appended last.
     expect(LEARNING_GAME_SLUGS.slice(0, 35)).not.toContain('letter-adventure');
-    expect(LEARNING_GAME_SLUGS.at(-1)).toBe('letter-adventure');
-    const original = Object.values(LEARNING_GAMES).filter(
-      (game) => game.slug !== 'letter-adventure',
-    );
+    expect(LEARNING_GAME_SLUGS[35]).toBe('letter-adventure');
+    expect(LEARNING_GAME_SLUGS.slice(36)).toEqual([
+      'number-stars',
+      'sticks-addition',
+      'robot-charge',
+    ]);
+    const original = LEARNING_GAME_SLUGS.slice(0, 35).map((slug) => LEARNING_GAMES[slug]);
     const domains = original.reduce<Record<string, number>>((count, game) => {
       count[game.domain] = (count[game.domain] ?? 0) + 1;
       return count;
@@ -50,6 +54,9 @@ describe('learning games — registry', () => {
       'خط الأعداد',
       'مطعم الكسور',
       'بنّاء الأشكال',
+      'نجوم الأرقام',
+      'عيدان الجمع',
+      'شحن الروبوت',
       'أوجد الاختلاف',
       'رفّ الذاكرة',
       'برمجة الروبوت',

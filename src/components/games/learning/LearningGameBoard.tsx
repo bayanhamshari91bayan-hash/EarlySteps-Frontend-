@@ -127,6 +127,15 @@ const GAMES: Record<LearningGameSlug, ComponentType<LearningGameProps>> = {
       default: m.LetterAdventure,
     })),
   ),
+  'number-stars': lazy(() =>
+    import('./games/number-games/NumberGames').then((m) => ({ default: m.NumberStarsGame })),
+  ),
+  'sticks-addition': lazy(() =>
+    import('./games/number-games/NumberGames').then((m) => ({ default: m.SticksAdditionGame })),
+  ),
+  'robot-charge': lazy(() =>
+    import('./games/number-games/NumberGames').then((m) => ({ default: m.RobotChargeGame })),
+  ),
 };
 
 export interface LearningGameBoardProps extends LearningGameProps {

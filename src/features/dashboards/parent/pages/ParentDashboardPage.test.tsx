@@ -43,7 +43,7 @@ describe('ParentDashboardPage', () => {
     server.events.removeAllListeners();
   });
 
-  it('shows no Early Step logo in the welcome banner', () => {
+  it('shows no Early Steps logo in the welcome banner', () => {
     renderDashboard();
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument();

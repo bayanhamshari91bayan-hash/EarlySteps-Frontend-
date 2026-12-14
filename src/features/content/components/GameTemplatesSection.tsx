@@ -15,7 +15,7 @@ import {
   DOMAIN_LABELS,
   LEARNING_DOMAINS,
   LEARNING_GAME_LIST,
-  REAL_GAME_LIST,
+  OFFERED_REAL_GAME_LIST,
   type LearningDomain,
   type LearningGameDefinition,
 } from '@/components/games';
@@ -186,10 +186,10 @@ export function GameTemplatesSection({
             <h3 id="templates-quick" className={cards.groupTitle}>
               ألعاب الحركة السريعة
             </h3>
-            <span className={cards.groupCount}>{gamesLabel(REAL_GAME_LIST.length)}</span>
+            <span className={cards.groupCount}>{gamesLabel(OFFERED_REAL_GAME_LIST.length)}</span>
           </div>
           <ul className={cards.grid} aria-label="قوالب الألعاب">
-            {REAL_GAME_LIST.map((game) => (
+            {OFFERED_REAL_GAME_LIST.map((game) => (
               <li key={game.slug} className={cards.card}>
                 <div className={cards.head}>
                   <span className={cards.icon} aria-hidden="true">

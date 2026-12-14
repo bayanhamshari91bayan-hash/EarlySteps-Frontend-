@@ -5,7 +5,13 @@ import { MemoryRouter } from 'react-router';
 import { LearningMaze } from './learning-maze/LearningMaze';
 import { MemoryPairs } from './memory-pairs/MemoryPairs';
 import { RealGameSession } from './RealGameSession';
-import { difficultyForAge, REAL_GAME_LIST, REAL_GAMES, resolveRealGame } from './registry';
+import {
+  difficultyForAge,
+  isRetiredRealGame,
+  REAL_GAME_LIST,
+  REAL_GAMES,
+  resolveRealGame,
+} from './registry';
 import { SequenceTrain } from './sequence-train/SequenceTrain';
 import { SortAndMatch } from './sort-and-match/SortAndMatch';
 import { TargetCatch } from './target-catch/TargetCatch';
@@ -14,9 +20,15 @@ import {
   MAZE_LEVELS,
   MEMORY_PAIRS_LEVELS,
   SEQUENCE_LEVELS,
+  numberWord,
   SORT_LEVELS,
 } from './content';
+import { numberChoices } from './numberChoices';
+import { NumberStars } from './number-stars/NumberStars';
+import { RobotCharge } from './robot-charge/RobotCharge';
+import { SticksAddition } from './sticks-addition/SticksAddition';
 import { DIFFICULTIES } from './types';
+import { RoundLogContext, type RecordRound } from '@/components/games/shared/roundLog';
 
 /** Deterministic shuffles; with 0 every «اصطد الهدف» balloon is a target. */
 const fixed = () => 0;
@@ -46,6 +58,14 @@ describe('real games — registry', () => {
     expect(resolveRealGame('memory-pairsx')).toBeNull();
     expect(resolveRealGame('letter-hunt')).toBeNull();
     expect(resolveRealGame(null)).toBeNull();
+  });
+
+  it('marks the games no longer offered, also with a suffix (2026-12-12)', () => {
+    expect(isRetiredRealGame('memory-pairs')).toBe(true);
+    expect(isRetiredRealGame('sort-and-match-2')).toBe(true);
+    expect(isRetiredRealGame('target-catch')).toBe(false);
+    expect(isRetiredRealGame('memory-game')).toBe(false);
+    expect(isRetiredRealGame(null)).toBe(false);
   });
 
   it.each([
@@ -281,4 +301,177 @@ it('lets children pause and resume balloon movement without changing progress', 
   await userEvent.click(screen.getByRole('button', { name: 'حرّك البالونات' }));
   expect(field).toHaveAttribute('data-paused', 'false');
   expect(complete).not.toHaveBeenCalled();
+});
+
+describe('real games — number games', () => {
+  it('number choices: distinct, never negative, always include the answer', () => {
+    for (const answer of [0, 1, 7, 15]) {
+      const values = numberChoices(answer, 4, fixed);
+      expect(values).toHaveLength(4);
+      expect(new Set(values).size).toBe(4);
+      expect(values).toContain(answer);
+      expect(Math.min(...values)).toBeGreaterThanOrEqual(0);
+    }
+    expect(numberWord(13)).toBe('ثلاثة عشر');
+  });
+
+  it('number stars: one attempt per number, every pick is recorded, then it finishes', async () => {
+    const onComplete = vi.fn();
+    const record = vi.fn<RecordRound>();
+    render(
+      <RoundLogContext.Provider value={record}>
+        <NumberStars
+          level={{
+            rounds: [
+              { target: 13, others: [12, 16] },
+              { target: 5, others: [4] },
+            ],
+          }}
+          onComplete={onComplete}
+          random={fixed}
+        />
+      </RoundLogContext.Provider>,
+    );
+    expect(screen.getByText('ثلاثة عشر')).toBeInTheDocument();
+    // A wrong star is recorded and the game moves straight on (no retry).
+    await userEvent.click(screen.getByRole('button', { name: 'نجمة: 16' }));
+    expect(screen.getByText('خمسة')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'نجمة: 5' }));
+    await waitFor(() => {
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+    expect(record.mock.calls.map((call) => call[0])).toEqual([
+      {
+        prompt: 'اجمع النجمة التي عليها الرقم: ثلاثة عشر',
+        childAnswer: '16',
+        correctAnswer: '13',
+        isCorrect: false,
+        attempts: 1,
+      },
+      {
+        prompt: 'اجمع النجمة التي عليها الرقم: خمسة',
+        childAnswer: '5',
+        correctAnswer: '5',
+        isCorrect: true,
+        attempts: 1,
+      },
+    ]);
+    expect(onComplete.mock.calls[0]?.[0]).toEqual([{ label: 'الإجابات الصحيحة', value: '1 من 2' }]);
+  });
+
+  it('sticks addition: build with sticks, merge, one count per problem is recorded', async () => {
+    const onComplete = vi.fn();
+    const record = vi.fn<RecordRound>();
+    render(
+      <RoundLogContext.Provider value={record}>
+        <SticksAddition
+          level={{
+            problems: [
+              { a: 2, b: 1 },
+              { a: 1, b: 1 },
+            ],
+            sticks: 5,
+          }}
+          onComplete={onComplete}
+          random={fixed}
+        />
+      </RoundLogContext.Provider>,
+    );
+    const zone = (name: RegExp) => screen.getByRole('button', { name });
+    // Tap a stick in the box, then a zone (three times for the first number: one too many).
+    for (let count = 0; count < 3; count += 1) {
+      const stick = screen.getAllByRole('button', { name: 'عود في الصندوق' })[0];
+      if (!stick) throw new Error('no stick left');
+      await userEvent.click(stick);
+      await userEvent.click(zone(/^العدد الأول/));
+    }
+    // Tapping a stick inside a zone returns it to the box.
+    const extra = screen.getAllByRole('button', { name: 'عود في العدد الأول' })[0];
+    if (!extra) throw new Error('no stick in the first number');
+    await userEvent.click(extra);
+    expect(screen.getAllByRole('button', { name: 'عود في الصندوق' })).toHaveLength(3);
+    zone(/^العدد الثاني/).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(screen.getByRole('button', { name: 'دمج' }));
+    const answers = () => screen.getByRole('group', { name: 'كم عوداً صار المجموع؟' });
+    // A wrong count is recorded and the next problem starts with an empty board.
+    await userEvent.click(within(answers()).getByRole('button', { name: '2' }));
+    expect(screen.getAllByRole('button', { name: 'عود في الصندوق' })).toHaveLength(5);
+    // A wrong build is not blocked: merging is always allowed and the result is recorded.
+    const stick = screen.getAllByRole('button', { name: 'عود في الصندوق' })[0];
+    if (!stick) throw new Error('no stick left');
+    await userEvent.click(stick);
+    await userEvent.click(zone(/^العدد الأول/));
+    await userEvent.click(screen.getByRole('button', { name: 'دمج' }));
+    await userEvent.click(within(answers()).getByRole('button', { name: '2' }));
+    await waitFor(() => {
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+    expect(record.mock.calls.map((call) => call[0])).toEqual([
+      {
+        prompt: 'كوّن بالعيدان: 2 + 1',
+        childAnswer: 'العيدان: 2 + 1، المجموع: 2',
+        correctAnswer: 'العيدان: 2 + 1، المجموع: 3',
+        isCorrect: false,
+        attempts: 1,
+      },
+      {
+        prompt: 'كوّن بالعيدان: 1 + 1',
+        childAnswer: 'العيدان: 1 + 0، المجموع: 2',
+        correctAnswer: 'العيدان: 1 + 1، المجموع: 2',
+        isCorrect: false,
+        attempts: 1,
+      },
+    ]);
+    expect(onComplete.mock.calls[0]?.[0]).toEqual([{ label: 'الإجابات الصحيحة', value: '0 من 2' }]);
+  });
+
+  it('robot charge: one answer per question, right answers charge the battery', async () => {
+    const onComplete = vi.fn();
+    const record = vi.fn<RecordRound>();
+    render(
+      <RoundLogContext.Provider value={record}>
+        <RobotCharge
+          level={{
+            problems: [
+              { a: 16, b: 8 },
+              { a: 5, b: 2 },
+            ],
+            choices: 3,
+          }}
+          onComplete={onComplete}
+          random={fixed}
+        />
+      </RoundLogContext.Provider>,
+    );
+    const battery = screen.getByRole('progressbar', { name: 'شحن البطارية' });
+    expect(battery).toHaveAttribute('aria-valuenow', '0');
+    const answers = () => screen.getByRole('group', { name: 'اختر الناتج' });
+    await userEvent.click(within(answers()).getByRole('button', { name: '9' }));
+    // No retry: the next question is shown and the battery did not charge.
+    expect(screen.getByText(/5 − 2/)).toBeInTheDocument();
+    expect(battery).toHaveAttribute('aria-valuenow', '0');
+    await userEvent.click(within(answers()).getByRole('button', { name: '3' }));
+    await waitFor(() => {
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+    expect(battery).toHaveAttribute('aria-valuenow', '1');
+    expect(record.mock.calls.map((call) => call[0])).toEqual([
+      {
+        prompt: 'ما ناتج 16 − 8؟',
+        childAnswer: '9',
+        correctAnswer: '8',
+        isCorrect: false,
+        attempts: 1,
+      },
+      {
+        prompt: 'ما ناتج 5 − 2؟',
+        childAnswer: '3',
+        correctAnswer: '3',
+        isCorrect: true,
+        attempts: 1,
+      },
+    ]);
+    expect(onComplete.mock.calls[0]?.[0]).toEqual([{ label: 'الإجابات الصحيحة', value: '1 من 2' }]);
+  });
 });

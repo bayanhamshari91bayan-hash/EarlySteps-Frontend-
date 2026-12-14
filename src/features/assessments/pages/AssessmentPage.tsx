@@ -19,6 +19,7 @@ import { AssessmentCategoryPicker, PLAY_ALL } from '../components/AssessmentCate
 import { AssessmentGameStep } from '../components/AssessmentGameStep';
 import { AssessmentQuestionRunner, type RunProgress } from '../components/AssessmentQuestionRunner';
 import { AssessmentResults } from '../components/AssessmentResults';
+import { CategoryIntro } from '../components/CategoryIntro';
 import { gameItemKey, resolveAssessmentGame } from '../state/assessmentGames';
 import { isAnswerable, categoryProgress } from '../state/assessmentRun';
 import type { AssessmentCategory, AssessmentGameItem } from '../types';
@@ -88,6 +89,11 @@ function ParentAssessment({ childId }: { childId: string }) {
   // Ready games / tests already saved (`categoryId/slug`), played after the questions.
   const [played, setPlayed] = useState<ReadonlySet<string>>(new Set());
   const [isFinished, setIsFinished] = useState(false);
+  // Categories whose name and icon the child has seen in this visit (client revision 2026-12-12).
+  const [introduced, setIntroduced] = useState<ReadonlySet<string>>(new Set());
+  const introduce = (categoryId: string) => {
+    setIntroduced(new Set(introduced).add(categoryId));
+  };
 
   const profilePath = paths.childProfile(childId);
   const shell = { exitTo: profilePath, category: 'attention' as const, emoji: EMOJI };
@@ -132,7 +138,13 @@ function ParentAssessment({ childId }: { childId: string }) {
   const title = `${TITLE} · ${child.fullName}`;
   const assessment = start.data;
   const allQuestions = assessment?.questions ?? [];
-  const allGames = assessment?.games ?? [];
+  // A chosen slug the app no longer knows (the ready tests removed 2026-12-12) is skipped rather
+  // than blocking the assessment; completing the assessment does not require every chosen game.
+  const allGames = (assessment?.games ?? []).filter(
+    (item) => resolveAssessmentGame(item.slug) !== null,
+  );
+  const answeredCount = allQuestions.filter((question) => answered.has(question.id)).length;
+  const skippedGames = (assessment?.games.length ?? 0) - allGames.length;
   const remainingGames = allGames.filter((item) => !played.has(gameItemKey(item)));
   const backToProfile = (
     <Link to={profilePath} className={getButtonClassName()}>
@@ -192,19 +204,30 @@ function ParentAssessment({ childId }: { childId: string }) {
 
   const renderCompletion = (assessmentId: string | undefined) => {
     if (complete.isSuccess) {
-      return (
-        <AssessmentResults
-          childName={child.fullName}
-          answered={answered.size}
-          games={played.size}
-          profilePath={profilePath}
-        />
-      );
+      return <AssessmentResults childName={child.fullName} profilePath={profilePath} />;
     }
     if (complete.isError && assessmentId) {
       return (
         <div>
           <ApiErrorAlert error={complete.error} />
+          {skippedGames > 0 ? (
+            <p role="note">
+              {`يحتوي هذا التقييم على ${skippedGames.toString()} من الألعاب أو الاختبارات القديمة التي حُذفت من الموقع، لذلك لا يمكن إنهاؤه. يجب أن تزيلها الإدارة من صفحة «التقييم المبدئي».`}
+            </p>
+          ) : null}
+          <details>
+            <summary>تفاصيل للدعم الفني</summary>
+            <ul dir="ltr">
+              <li>{`assessment: ${assessmentId}`}</li>
+              <li>{`questions answered: ${answeredCount.toString()} / ${allQuestions.length.toString()}`}</li>
+              <li>{`games saved: ${played.size.toString()} / ${(assessment?.games.length ?? 0).toString()}`}</li>
+              {(assessment?.games ?? []).map((item) => (
+                <li key={gameItemKey(item)}>
+                  {`${item.slug} — ${played.has(gameItemKey(item)) ? 'saved' : resolveAssessmentGame(item.slug) ? 'not saved' : 'unknown to the app'}`}
+                </li>
+              ))}
+            </ul>
+          </details>
           <Button
             size="lg"
             iconStart={<RotateCcw aria-hidden="true" />}
@@ -242,11 +265,7 @@ function ParentAssessment({ childId }: { childId: string }) {
         />
       );
     }
-    if (
-      assessment &&
-      (allQuestions.some((question) => !isAnswerable(question)) ||
-        allGames.some((item) => resolveAssessmentGame(item.slug) === null))
-    ) {
+    if (assessment && allQuestions.some((question) => !isAnswerable(question))) {
       return (
         <EmptyState
           icon={<ClipboardX />}
@@ -285,11 +304,28 @@ function ParentAssessment({ childId }: { childId: string }) {
           finishLabel={remainingGames.length > 0 ? 'التالي' : 'إنهاء التقييم'}
           onFinished={endQuestions}
           onExit={exitRun}
+          categories={categories.data ?? []}
+          introduced={introduced}
+          onIntroduce={introduce}
         />
       );
     }
     const [nextGame] = remainingGames;
     if (!nextGame) return null;
+    const gameCategories = categories.data ?? [];
+    const gameCategoryIndex = gameCategories.findIndex((item) => item.id === nextGame.categoryId);
+    const gameCategory = gameCategories[gameCategoryIndex];
+    if (gameCategory && !introduced.has(gameCategory.id)) {
+      return (
+        <CategoryIntro
+          category={gameCategory}
+          index={gameCategoryIndex}
+          onStart={() => {
+            introduce(gameCategory.id);
+          }}
+        />
+      );
+    }
     return (
       <AssessmentGameStep
         key={gameItemKey(nextGame)}

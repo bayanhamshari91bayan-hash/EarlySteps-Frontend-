@@ -165,10 +165,6 @@ function buildAreaRoute(role: AreaRole): RouteObject {
     ...(showPracticeCatalogs
       ? [
           {
-            path: AREA_SEGMENTS.tests,
-            lazy: async () => ({ Component: (await loadPractice()).TestsCatalogPage }),
-          },
-          {
             path: AREA_SEGMENTS.games,
             lazy: async () => ({ Component: (await loadPractice()).GamesCatalogPage }),
           },
@@ -190,10 +186,6 @@ function buildAreaRoute(role: AreaRole): RouteObject {
   const fullScreenPages: RouteObject[] = [
     ...(showPracticeCatalogs
       ? [
-          {
-            path: AREA_SEGMENTS.testPlay,
-            lazy: async () => ({ Component: (await loadPractice()).TestPlayerPage }),
-          },
           {
             path: AREA_SEGMENTS.gamePlay,
             lazy: async () => ({ Component: (await loadPractice()).GamePlayerPage }),

@@ -28,14 +28,25 @@ const VOLUME = 0.08;
 
 let context: AudioContext | null = null;
 
-function getContext(): AudioContext | null {
+/** The one shared audio context (sound effects and background music), created on first use. */
+export function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
   context ??= new AudioContext();
   return context;
 }
 
+/**
+ * Creates or wakes the audio context. Browsers keep audio suspended until the user touches the
+ * page, so call this from inside a tap or key handler.
+ */
+export function unlockAudio(): AudioContext | null {
+  const audio = getAudioContext();
+  if (audio?.state === 'suspended') void audio.resume();
+  return audio;
+}
+
 export function playSoundEffect(effect: SoundEffect): void {
-  const audio = getContext();
+  const audio = unlockAudio();
   if (!audio) return;
   for (const tone of EFFECTS[effect]) {
     const start = audio.currentTime + tone.delay;

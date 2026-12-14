@@ -125,7 +125,7 @@ export async function removeLocalMedia(entity: string, path?: string | null): Pr
   }
 }
 
-/** Clear only Early Step's temporary media; leave session and other site storage alone. */
+/** Clear only Early Steps' temporary media; leave session and other site storage alone. */
 export async function clearLocalMedia(): Promise<void> {
   memory.clear();
   try {

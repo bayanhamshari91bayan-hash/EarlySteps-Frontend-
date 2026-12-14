@@ -53,9 +53,16 @@ const tap = async (label: string) => {
 const next = () =>
   userEvent.click(screen.getByRole('button', { name: /^(التالي|إنهاء التقييم|إنهاء التصنيف)$/ }));
 
+/** Client revision 2026-12-12: each category opens with its name and icon, then «يلا نبدأ». */
+async function enterCategory(name: string) {
+  expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'يلا نبدأ' }));
+}
+
+/** A single choice or a complete order is sent at once; only multi-select uses «التالي». */
 async function answerMath() {
+  await enterCategory('الأرقام والحساب');
   await tap('3');
-  await next();
   await tap('4');
   await tap('2');
   await next();
@@ -66,10 +73,12 @@ async function answerMath() {
 
 /** Answers the mock assessment: 3 single choices, a multi-select (4 then 2) and a sequence 1-3-5. */
 async function answerAll() {
-  for (const label of ['بطة', 'ق', '3']) {
-    await tap(label);
-    await next();
-  }
+  await enterCategory('الحروف والقراءة');
+  await tap('بطة');
+  expect(screen.queryByRole('button', { name: 'التالي' })).not.toBeInTheDocument();
+  await tap('ق');
+  await enterCategory('الأرقام والحساب');
+  await tap('3');
   expect(
     await screen.findByText('اختر كل الإجابات الصحيحة، ثم اضغط «التالي».'),
   ).toBeInTheDocument();
@@ -79,9 +88,7 @@ async function answerAll() {
   expect(await screen.findByText('اضغط على الخيارات بالترتيب الصحيح.')).toBeInTheDocument();
   await tap('1');
   await tap('3');
-  expect(screen.getByRole('button', { name: 'إنهاء التقييم' })).toBeDisabled();
   await tap('5');
-  await next();
 }
 
 describe('AssessmentPage (initial assessment)', () => {
@@ -111,10 +118,9 @@ describe('AssessmentPage (initial assessment)', () => {
       expect(await screen.findByRole('heading', { name: 'مرحباً يا نور!' })).toBeInTheDocument();
       await start();
 
-      expect(await screen.findByRole('heading', { name: 'الحروف والقراءة' })).toBeInTheDocument();
       await answerAll();
 
-      expect(await screen.findByRole('heading', { name: 'تم إرسال التقييم' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'أحسنت!' })).toBeInTheDocument();
       expect(answers).toEqual([
         { questionId: 'q-read-1', selectedOptionId: 'q-read-1-o1' },
         { questionId: 'q-read-2', selectedOptionId: 'q-read-2-o1' },
@@ -123,16 +129,18 @@ describe('AssessmentPage (initial assessment)', () => {
         { questionId: 'q-math-3', orderedOptionIds: ['q-math-3-o2', 'q-math-3-o3', 'q-math-3-o1'] },
       ]);
       expect(completed).toBe(true);
-      expect(screen.getByText(/تم إرسال 5 أسئلة/)).toBeInTheDocument();
-      expect(screen.queryByText(/%|درجة|نتيجتك/)).not.toBeInTheDocument();
+      // No score, count or time for the child (client revision 2026-12-12).
+      expect(
+        screen.queryByText(/%|درجة|نتيجتك|أسئلة|صحيحة|ثانية|مدة اللعب/),
+      ).not.toBeInTheDocument();
     },
     LONG_FLOW,
   );
 
   it(
-    'plays the chosen ready test after the questions and sends its result before completing',
+    'skips a ready test removed from the code (2026-12-12) and still completes the assessment',
     async () => {
-      // Only «الحروف والقراءة», with «اختبار الحروف 1» chosen by the admin (backend 2026-12-09).
+      // «اختبار الحروف 1» was chosen by the admin before the ready tests were removed.
       const math = mockCategories.find((category) => category.id === MOCK_CATEGORY_IDS.math);
       if (math) math.isInInitialAssessment = false;
       mockAssessmentGames.push({ categoryId: MOCK_CATEGORY_IDS.reading, slug: 'letters-test-1' });
@@ -152,34 +160,13 @@ describe('AssessmentPage (initial assessment)', () => {
       renderAssessment();
       await start();
 
+      await enterCategory('الحروف والقراءة');
       await tap('بطة');
-      await next();
       await tap('ق');
-      expect(screen.getByRole('button', { name: 'التالي' })).toBeEnabled();
-      await next();
 
-      expect(await screen.findByRole('heading', { name: 'اختبار الحروف 1' })).toBeInTheDocument();
-      await tap('ب');
-      await next();
-      await tap('موز');
-      await tap('مفتاح');
-      await next();
-      await tap('ق');
-      await tap('ل');
-      await tap('م');
-      await next();
-
-      expect(await screen.findByRole('heading', { name: 'تم إرسال التقييم' })).toBeInTheDocument();
-      expect(results).toEqual([
-        expect.objectContaining({
-          slug: 'letters-test-1',
-          categoryId: MOCK_CATEGORY_IDS.reading,
-          score: 100,
-          correctCount: 3,
-          totalCount: 3,
-        }),
-      ]);
-      expect(screen.getByText(/ونتائج 1 من الألعاب والاختبارات/)).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'أحسنت!' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'اختبار الحروف 1' })).not.toBeInTheDocument();
+      expect(results).toEqual([]);
     },
     LONG_FLOW,
   );
@@ -192,7 +179,7 @@ describe('AssessmentPage (initial assessment)', () => {
       await start();
       await answerAll();
 
-      expect(await screen.findByRole('heading', { name: 'تم إرسال التقييم' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'أحسنت!' })).toBeInTheDocument();
       expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
       expect(screen.getByText(/يراجع الأخصائي نتيجة التقييم/)).toBeInTheDocument();
     },
@@ -302,9 +289,8 @@ describe('AssessmentPage (initial assessment)', () => {
       await userEvent.click(screen.getByRole('button', { name: 'إعادة الترتيب' }));
       await tap('ثانياً');
       await tap('أولاً');
-      await next();
 
-      expect(await screen.findByRole('heading', { name: 'تم إرسال التقييم' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'أحسنت!' })).toBeInTheDocument();
       expect(bodies).toEqual([
         { questionId: 'q1', selectedOptionIds: ['o1', 'o5'] },
         { questionId: 'q2', orderedOptionIds: ['o4', 'o3'] },
@@ -431,8 +417,8 @@ describe('AssessmentPage (initial assessment)', () => {
         renderAssessment();
         expect(within(await cardList()).queryByRole('button')).not.toBeInTheDocument();
         await start();
+        await enterCategory('الحروف والقراءة');
         await tap('بطة');
-        await next();
         await userEvent.click(
           await screen.findByRole('button', { name: 'العودة إلى مقدمة التقييم' }),
         );
@@ -441,12 +427,8 @@ describe('AssessmentPage (initial assessment)', () => {
         await userEvent.click(await screen.findByRole('button', { name: 'متابعة التقييم' }));
         expect(await screen.findByText('السؤال 1 من 4')).toBeInTheDocument();
         await tap('ق');
-        await next();
         await answerMath();
-        await next();
-        expect(
-          await screen.findByRole('heading', { name: 'تم إرسال التقييم' }),
-        ).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { name: 'أحسنت!' })).toBeInTheDocument();
         expect(answered).toEqual(['q-read-1', 'q-read-2', 'q-math-1', 'q-math-2', 'q-math-3']);
       },
       LONG_FLOW,

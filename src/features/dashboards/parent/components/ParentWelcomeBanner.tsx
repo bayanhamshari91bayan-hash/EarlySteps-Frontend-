@@ -17,7 +17,7 @@ export interface ParentWelcomeBannerProps {
 
 /**
  * Replit dashboard banner: date chip, greeting, parent name and subtitle
- * (client revision 2026-10: no Early Step logo in the Parent area; 2026-11: no decorative icon).
+ * (client revision 2026-10: no Early Steps logo in the Parent area; 2026-11: no decorative icon).
  */
 export function ParentWelcomeBanner({ parentName, now = new Date() }: ParentWelcomeBannerProps) {
   return (

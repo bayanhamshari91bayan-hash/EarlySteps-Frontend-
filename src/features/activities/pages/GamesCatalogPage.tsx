@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { REAL_GAME_LIST } from '@/components/games';
+import { OFFERED_REAL_GAME_LIST } from '@/components/games';
 import { Buddy } from '@/components/games/shared/World';
 import { Gamepad2 } from 'lucide-react';
 
@@ -46,7 +46,7 @@ export function GamesCatalogPage() {
         </header>
         <p>اختر رحلة للتدريب. لا تتغيّر نتائج الخطة.</p>
         <div>
-          {REAL_GAME_LIST.map((game, i) => (
+          {OFFERED_REAL_GAME_LIST.map((game, i) => (
             <Link key={game.slug} to={paths.gamePlay(game.slug) + '?level=' + level}>
               <Buddy land={['night', 'orchard', 'sky', 'canyon', 'reef'][i] ?? 'sky'} />
               <strong>

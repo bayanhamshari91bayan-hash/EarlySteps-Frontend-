@@ -39,8 +39,8 @@
   --color-warning-border: rgb(146 64 14 / 0.2);
 
   /* ── Text ──────────────────────────────────────────── */
-  --color-text-primary: #1e293b;
-  --color-text-secondary: #475569; /* 7.5:1 on white */
+  --color-text-primary: #0f172a; /* darker text (client request 2026-12-12) */
+  --color-text-secondary: #334155; /* darker (2026-12-12), 10:1 on white */
   --color-text-on-dark: #ffffff;
 
   /* ── Status ────────────────────────────────────────── */
@@ -90,7 +90,8 @@
   --color-category-attention-soft: #e0f2fe;
 
   /* ── Typography ────────────────────────────────────── */
-  --font-family-base: 'Cairo Variable', 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif;
+  --font-family-base:
+    'Tajawal', 'Cairo Variable', 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif;
   --font-family-display:
     'Tajawal', 'Cairo Variable', 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif;
 

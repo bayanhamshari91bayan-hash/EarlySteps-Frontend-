@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 
+import { Button } from '@/components/ui/Button';
+import { useRoundLog } from '@/components/games/shared/roundLog';
 import { cx } from '@/utils/classNames';
 
-import { GameFrame, type Feedback } from '@/components/games/learning/kit/GameFrame';
+import { GameFrame } from '@/components/games/learning/kit/GameFrame';
 import { useGameSound } from '@/components/games/learning/kit/settings';
 import { useDragDrop } from '@/components/games/learning/kit/useDragDrop';
 import type { LearningGameProps } from '@/components/games/learning/types';
@@ -24,60 +26,54 @@ function Block({ value, fixed = false }: { value: number; fixed?: boolean }) {
   );
 }
 
-/** Math balance: the beam tilts by the real difference; add number blocks until it balances. */
+/**
+ * Math balance: the beam tilts by the real difference; the child adds (or removes) number blocks
+ * and presses «تم». One attempt per round (client revision 2026-12-12): the pan is recorded,
+ * right or not, and the next balance appears. No feedback text.
+ */
 export function MathBalance({ level, mode, onComplete, random = Math.random }: LearningGameProps) {
   const rounds = useMemo(() => balanceRounds(level, random), [level, random]);
   const [index, setIndex] = useState(0);
   const [pan, setPan] = useState<number[]>(() => rounds[0]?.start ?? []);
-  const [moves, setMoves] = useState(0);
-  const [overshoots, setOvershoots] = useState(0);
-  const [balanced, setBalanced] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [correct, setCorrect] = useState(0);
   const sound = useGameSound();
+  const recordRound = useRoundLog();
   const round = rounds[index];
 
   const update = (next: number[]) => {
-    if (!round || balanced) return;
+    if (!round) return;
+    sound('tap');
     setPan(next);
-    setMoves(moves + 1);
+  };
+
+  const submit = () => {
+    if (!round) return;
     const left = sum(round.left);
-    const right = sum(next);
-    if (right === left) {
-      sound('correct');
-      setBalanced(true);
-      setFeedback({ tone: 'good', text: `توازن! ${round.left.join(' + ')} = ${next.join(' + ')}` });
-      window.setTimeout(() => {
-        setBalanced(false);
-        setFeedback(null);
-        const following = rounds[index + 1];
-        if (!following) {
-          sound('win');
-          onComplete([
-            { label: 'موازين متّزنة', value: String(rounds.length) },
-            { label: 'حركات المكعبات', value: String(moves + 1) },
-            { label: 'مرات زيادة الوزن', value: String(overshoots) },
-          ]);
-          return;
-        }
-        setIndex(index + 1);
-        setPan(following.start);
-      }, 1400);
+    const right = sum(pan);
+    const isCorrect = right === left;
+    recordRound({
+      prompt: `وازن الميزان: الكفة الأخرى ${round.left.join(' + ')} = ${String(left)}`,
+      childAnswer: pan.length > 0 ? `${pan.join(' + ')} = ${String(right)}` : 'فارغة',
+      correctAnswer: String(left),
+      isCorrect,
+      attempts: 1,
+    });
+    const nextCorrect = isCorrect ? correct + 1 : correct;
+    setCorrect(nextCorrect);
+    const following = rounds[index + 1];
+    if (!following) {
+      sound('win');
+      onComplete([
+        {
+          label: 'الإجابات الصحيحة',
+          value: `${String(nextCorrect)} من ${String(rounds.length)}`,
+        },
+      ]);
       return;
     }
-    if (right > left) {
-      setOvershoots(overshoots + 1);
-      setFeedback(
-        mode === 'training'
-          ? { tone: 'try', text: 'مالت كفتك إلى الأسفل: أصبحت أثقل. أزل مكعبًا.' }
-          : null,
-      );
-    } else {
-      setFeedback(
-        mode === 'training'
-          ? { tone: 'info', text: `ما زالت كفتك أخف بمقدار ${String(left - right)}.` }
-          : null,
-      );
-    }
+    sound('tap');
+    setIndex(index + 1);
+    setPan(following.start);
   };
 
   const { itemProps, zoneProps } = useDragDrop({
@@ -106,7 +102,6 @@ export function MathBalance({ level, mode, onComplete, random = Math.random }: L
         `الكفة الأخرى وزنها ${String(left)}.`,
         `تحتاج إلى ${String(Math.max(0, left - right))} أخرى.`,
       ]}
-      feedback={feedback}
     >
       <div className={styles.lab}>
         <div
@@ -167,9 +162,6 @@ export function MathBalance({ level, mode, onComplete, random = Math.random }: L
             </div>
           </div>
         </div>
-        <p className={kit.note}>
-          {angle === 0 ? 'الكفتان متساويتان.' : `الكفة ${angle > 0 ? 'التي معك' : 'الأخرى'} أثقل.`}
-        </p>
         <div className={styles.tray} role="group" aria-label="مكعبات الأعداد">
           {round.tray.map((value) => (
             <button
@@ -177,11 +169,16 @@ export function MathBalance({ level, mode, onComplete, random = Math.random }: L
               type="button"
               className={cx(kit.tile, styles.trayBlock)}
               aria-label={`مكعب ${String(value)}`}
-              {...itemProps(`b${String(value)}`, balanced)}
+              {...itemProps(`b${String(value)}`)}
             >
               <Block value={value} />
             </button>
           ))}
+        </div>
+        <div className={styles.actions}>
+          <Button size="lg" onClick={submit}>
+            تم
+          </Button>
         </div>
       </div>
     </GameFrame>

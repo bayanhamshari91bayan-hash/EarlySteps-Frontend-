@@ -1,5 +1,4 @@
 import {
-  BrainCircuit,
   BriefcaseMedical,
   FileText,
   FolderCog,
@@ -28,7 +27,7 @@ const CHILDREN_LABEL: Record<Exclude<AreaRole, 'Admin'>, string> = {
  * Sidebar order: dashboard, children, (Admin management pages), (Specialist reports), messages.
  * Reports for the Specialist and the Parent (client revision 2026-11), no children entry
  * for the Admin (the Admin reaches children
- * through «إسناد الأخصائيين» and the users pages). The static practice tests/games are listed only
+ * through «إسناد الأخصائيين» and the users pages). The static practice games are listed only
  * in development mock mode (they are not backend data).
  */
 function buildAreaNav(role: AreaRole, unreadMessages: number): NavLinkItem[] {
@@ -51,10 +50,7 @@ function buildAreaNav(role: AreaRole, unreadMessages: number): NavLinkItem[] {
     // and tests only through the assigned training plan and the initial assessment (redesign
     // 2026-12). The static practice catalogs stay listed for the Admin in development mock mode.
     ...(showPracticeCatalogs && role === 'Admin'
-      ? [
-          { to: paths.tests, label: 'الاختبارات', icon: BrainCircuit },
-          { to: paths.games, label: 'الألعاب', icon: Gamepad2 },
-        ]
+      ? [{ to: paths.games, label: 'الألعاب', icon: Gamepad2 }]
       : []),
     // The Specialist writes reports (2026-10). The Parent has no reports tab (client revision
     // 2026-12-10).

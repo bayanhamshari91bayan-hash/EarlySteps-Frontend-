@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 
-/** The five real Early Step games (client revision 2026-11): gameplay, not quiz questions. */
+/** The five real Early Steps games (client revision 2026-11): gameplay, not quiz questions. */
 export const REAL_GAME_SLUGS = [
   'memory-pairs',
   'sort-and-match',
@@ -71,6 +71,29 @@ export interface MazeLevel {
   targets: Readonly<Record<string, Visual>>;
   /** The target key the child must reach. */
   correct: string;
+}
+
+/** «نجوم الأرقام»: each round, collect the star that carries the number named in words. */
+export interface NumberStarsLevel {
+  rounds: readonly {
+    target: number;
+    /** The rest of the stars on screen (never the target). */
+    others: readonly number[];
+  }[];
+}
+
+/** «عيدان الجمع»: build each addend with sticks, merge, then count the result. */
+export interface SticksAdditionLevel {
+  problems: readonly { a: number; b: number }[];
+  /** Sticks in the box (at least the largest a + b). */
+  sticks: number;
+}
+
+/** «شحن الروبوت»: every right subtraction answer charges one battery segment. */
+export interface RobotChargeLevel {
+  problems: readonly { a: number; b: number }[];
+  /** Answer cards per question (the right one included). */
+  choices: number;
 }
 
 export interface RealGameDefinition {

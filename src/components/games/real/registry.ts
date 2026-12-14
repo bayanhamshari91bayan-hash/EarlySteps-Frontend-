@@ -8,7 +8,7 @@ import {
 } from './types';
 
 /**
- * The five real Early Step games (client revision 2026-11). Product metadata only: no student
+ * The five real Early Steps games (client revision 2026-11). Product metadata only: no student
  * data, no backend activities. Each game's levels live in `content/`.
  */
 export const REAL_GAMES: Readonly<Record<RealGameSlug, RealGameDefinition>> = {
@@ -63,8 +63,25 @@ export const REAL_GAME_LIST: readonly RealGameDefinition[] = REAL_GAME_SLUGS.map
   (slug) => REAL_GAMES[slug],
 );
 
+/**
+ * The real games offered for new activities (admin templates, game type, specialist library).
+ * Client request 2026-12-12: «لعبة الذاكرة» and «رتّب وطابق» are no longer offered; activities that
+ * already use them still play (`resolveRealGame`) and keep their results.
+ */
+const HIDDEN_REAL_GAMES: readonly RealGameSlug[] = ['memory-pairs', 'sort-and-match'];
+
+export const OFFERED_REAL_GAME_LIST: readonly RealGameDefinition[] = REAL_GAME_LIST.filter(
+  (game) => !HIDDEN_REAL_GAMES.includes(game.slug),
+);
+
+/** True for a saved activity of a real game that is no longer offered (2026-12-12). */
+export function isRetiredRealGame(slug: string | null | undefined): boolean {
+  const game = resolveRealGame(slug);
+  return game !== null && HIDDEN_REAL_GAMES.includes(game.slug);
+}
+
 /** The default real game when a game activity carries no usable template (see GAME_ENGINE.md). */
-export const DEFAULT_REAL_GAME: RealGameSlug = 'memory-pairs';
+export const DEFAULT_REAL_GAME: RealGameSlug = 'target-catch';
 
 /**
  * The real game of a saved activity `slug`: the slug itself (`memory-pairs`) or with a suffix

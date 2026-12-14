@@ -54,8 +54,8 @@ export function GameTemplatePanel({ slug, questions }: GameTemplatePanelProps) {
           <p className={styles.rowTitle}>{`نوع اللعبة: ${realGame.name}`}</p>
           <p className={styles.muted}>{`${realGame.tagline} — المهارة: ${realGame.skill}.`}</p>
           <p className={styles.muted}>
-            <CircleCheck aria-hidden="true" size={14} /> لعبة جاهزة بمحتواها من التطبيق، ولا
-            تحتاج إلى أسئلة.
+            <CircleCheck aria-hidden="true" size={14} /> لعبة جاهزة بمحتواها من التطبيق، ولا تحتاج
+            إلى أسئلة.
           </p>
         </div>
       </Card>

@@ -1,13 +1,14 @@
 import { mediaKeys } from '@/services/media/localMedia';
-import { Check, Gamepad2, LayoutGrid, ListChecks, Plus } from 'lucide-react';
+import { Check, Gamepad2, ListChecks, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import {
   describeGame,
   DOMAIN_LABELS,
+  isRetiredRealGame,
   LEARNING_GAME_LIST,
   levelsText,
-  REAL_GAME_LIST,
+  OFFERED_REAL_GAME_LIST,
 } from '@/components/games';
 import { ApiErrorAlert } from '@/components/shared/ApiErrorAlert';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -18,15 +19,11 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
-import { Tabs, type TabItem } from '@/components/ui/Tabs';
-import type { ActivityType } from '@/services/api/activityType';
 
 import type { AvailableActivity, GameTemplatePick } from '../api/trainingPlansApi';
 import { useAssignActivityMutation, useAvailableActivities } from '../api/trainingPlansQueries';
 
 import styles from './ActivityLibrary.module.css';
-
-type TypeFilter = 'all' | ActivityType;
 
 const ALL_CATEGORIES = '__all__';
 const TEMPLATE_PREFIX = 'template:';
@@ -64,7 +61,7 @@ function gameTemplates(activities: readonly AvailableActivity[]): GameTemplate[]
     ...LEARNING_GAME_LIST.map((game) =>
       template(game.slug, game.name, game.tagline, DOMAIN_LABELS[game.domain]),
     ),
-    ...REAL_GAME_LIST.map((game) =>
+    ...OFFERED_REAL_GAME_LIST.map((game) =>
       template(game.slug, game.name, game.tagline, QUICK_GAMES_CATEGORY),
     ),
   ].filter((entry) => !slugs.has(entry.pick.gameSlug));
@@ -77,32 +74,9 @@ export interface AssignActivityDialogProps {
   onClose: () => void;
 }
 
-function typeTabs(items: readonly AvailableActivity[]): TabItem<TypeFilter>[] {
-  const count = (type: ActivityType) => items.filter((item) => item.type === type).length;
-  return [
-    {
-      value: 'all',
-      label: `الكل (${String(items.length)})`,
-      icon: <LayoutGrid aria-hidden="true" size={16} />,
-    },
-    {
-      value: 'test',
-      label: `الاختبارات (${String(count('test'))})`,
-      icon: <ListChecks aria-hidden="true" size={16} />,
-    },
-    {
-      value: 'game',
-      label: `الألعاب (${String(count('game'))})`,
-      icon: <Gamepad2 aria-hidden="true" size={16} />,
-    },
-  ];
-}
-
-/** Empty-list title: a search with no match, no games yet, or no activities of this kind. */
-function emptyTitle(search: string, type: TypeFilter): string {
-  if (search) return 'لا توجد نتائج';
-  if (type === 'game') return 'لا توجد ألعاب مضافة حالياً';
-  return 'لا توجد أنشطة متاحة';
+/** Empty-list title: a search with no match, or nothing to add yet. */
+function emptyTitle(search: string): string {
+  return search ? 'لا توجد نتائج' : 'لا توجد أنشطة متاحة';
 }
 
 function ActivityCard({
@@ -171,8 +145,8 @@ function ActivityCard({
 
 /**
  * The activity library inside the plan (client revision 2026-12-11): every activity of the site
- * — tests and games together — from `available-activities` (no type filter), filtered by kind,
- * category and search. The specialist ticks several and adds them in one go (one
+ * — tests and games together — from `available-activities` (no type filter), filtered by
+ * category and search (no tests / games tabs, client request 2026-12-12). The specialist ticks several and adds them in one go (one
  * `POST …/activities { activityId }` each); those already in the plan show as added.
  */
 export function AssignActivityDialog({
@@ -181,7 +155,6 @@ export function AssignActivityDialog({
   childName,
   onClose,
 }: AssignActivityDialogProps) {
-  const [type, setType] = useState<TypeFilter>('all');
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<readonly string[]>([]);
@@ -190,17 +163,17 @@ export function AssignActivityDialog({
   const available = useAvailableActivities(childId, isOpen);
   const assignMutation = useAssignActivityMutation(childId);
 
-  const activities = available.data ?? [];
+  // «لعبة الذاكرة» and «رتّب وطابق» are no longer offered, even as saved activities (2026-12-12).
+  const activities = (available.data ?? []).filter((item) => !isRetiredRealGame(item.slug));
   const templates = available.data ? gameTemplates(activities) : [];
   const picks = new Map(templates.map((entry) => [entry.item.id, entry.pick]));
   const all = [...activities, ...templates.map((entry) => entry.item)];
-  const ofType = all.filter((item) => type === 'all' || item.type === type);
   const categories = [
-    ...new Set(ofType.flatMap((item) => (item.categoryName ? [item.categoryName] : []))),
+    ...new Set(all.flatMap((item) => (item.categoryName ? [item.categoryName] : []))),
   ];
   const activeCategory = categories.includes(category) ? category : ALL_CATEGORIES;
   const trimmed = query.trim();
-  const items = ofType.filter(
+  const items = all.filter(
     (item) =>
       (activeCategory === ALL_CATEGORIES || item.categoryName === activeCategory) &&
       (!trimmed || item.title.includes(trimmed) || (item.categoryName ?? '').includes(trimmed)),
@@ -249,15 +222,7 @@ export function AssignActivityDialog({
   } else if (available.error) {
     list = <ApiErrorAlert error={available.error} onRetry={() => void available.refetch()} />;
   } else if (items.length === 0) {
-    list = (
-      <EmptyState
-        isBoxed={false}
-        title={emptyTitle(trimmed, type)}
-        {...(!trimmed && type === 'game'
-          ? { description: 'يمكن للإدارة إضافة ألعاب ليتم إسنادها لاحقاً ضمن الخطة التدريبية.' }
-          : {})}
-      />
-    );
+    list = <EmptyState isBoxed={false} title={emptyTitle(trimmed)} />;
   } else {
     list = (
       <ul className={styles.grid} aria-label="الأنشطة المتاحة">
@@ -317,56 +282,54 @@ export function AssignActivityDialog({
         {/* Live 2026-10-14: the server explains failures itself, e.g. 400 "يجب تعيين معلم للطفل
             قبل إنشاء الخطة التدريبية." for a first activity without a teacher. */}
         <ApiErrorAlert error={assignMutation.error} />
-        <Tabs label="نوع النشاط" items={typeTabs(all)} value={type} onChange={setType}>
-          <div className={styles.library}>
-            <div className={styles.filters}>
-              <SearchField
-                label="البحث في الأنشطة"
-                placeholder="ابحث بالعنوان أو التصنيف…"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
+        <div className={styles.library}>
+          <div className={styles.filters}>
+            <SearchField
+              label="البحث في الأنشطة"
+              placeholder="ابحث بالعنوان أو التصنيف…"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+              }}
+            />
+            {categories.length > 1 ? (
+              <div className={styles.categories} role="group" aria-label="التصنيف">
+                {[ALL_CATEGORIES, ...categories].map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className={styles.categoryChip}
+                    aria-pressed={activeCategory === name}
+                    onClick={() => {
+                      setCategory(name);
+                    }}
+                  >
+                    {name === ALL_CATEGORIES ? 'كل التصنيفات' : name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {selectable.length > 0 ? (
+              <Button
+                size="sm"
+                variant="soft"
+                className={styles.selectAll}
+                onClick={() => {
+                  setAdded(null);
+                  const ids = selectable.map((item) => item.id);
+                  setSelected((current) =>
+                    allShownSelected
+                      ? current.filter((id) => !ids.includes(id))
+                      : [...new Set([...current, ...ids])],
+                  );
                 }}
-              />
-              {categories.length > 1 ? (
-                <div className={styles.categories} role="group" aria-label="التصنيف">
-                  {[ALL_CATEGORIES, ...categories].map((name) => (
-                    <button
-                      key={name}
-                      type="button"
-                      className={styles.categoryChip}
-                      aria-pressed={activeCategory === name}
-                      onClick={() => {
-                        setCategory(name);
-                      }}
-                    >
-                      {name === ALL_CATEGORIES ? 'كل التصنيفات' : name}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {selectable.length > 0 ? (
-                <Button
-                  size="sm"
-                  variant="soft"
-                  className={styles.selectAll}
-                  onClick={() => {
-                    setAdded(null);
-                    const ids = selectable.map((item) => item.id);
-                    setSelected((current) =>
-                      allShownSelected
-                        ? current.filter((id) => !ids.includes(id))
-                        : [...new Set([...current, ...ids])],
-                    );
-                  }}
-                >
-                  {allShownSelected ? 'إلغاء تحديد الظاهر' : 'تحديد كل الظاهر'}
-                </Button>
-              ) : null}
-            </div>
-            {list}
+              >
+                {allShownSelected ? 'إلغاء تحديد الظاهر' : 'تحديد كل الظاهر'}
+              </Button>
+            ) : null}
           </div>
-        </Tabs>
+          {list}
+        </div>
       </div>
     </Modal>
   );

@@ -1,6 +1,6 @@
 import type { CatchLevel, Difficulty } from '../types';
 
-/** Early Step educational content for «اصطد الهدف»: catch the moving targets that fit. */
+/** Early Steps educational content for «اصطد الهدف»: catch the moving targets that fit. */
 export const CATCH_LEVELS: Readonly<Record<Difficulty, CatchLevel>> = {
   easy: {
     prompt: 'اصطد كل بالون عليه 🐱 قطة',

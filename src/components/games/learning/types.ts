@@ -50,6 +50,10 @@ export const LEARNING_GAME_SLUGS = [
   'logic-sorting',
   // Prototype (2026-12): a Phaser 2D platformer, isolated in games/letter-adventure.
   'letter-adventure',
+  // Number games (2026-12-12): stars, counting sticks, robot workshop.
+  'number-stars',
+  'sticks-addition',
+  'robot-charge',
 ] as const;
 export type LearningGameSlug = (typeof LEARNING_GAME_SLUGS)[number];
 

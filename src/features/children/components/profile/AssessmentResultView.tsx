@@ -100,12 +100,17 @@ function QuestionRow({ question }: { question: AssessmentResultQuestion }) {
   );
 }
 
+const REMOVED_READY_TEST = /^[a-z]+-test-\d+$/;
+
 function gameInfo(slug: string): { name: string; isTest: boolean } {
   const games = LEARNING_GAMES as Readonly<Record<string, LearningGameDefinition | undefined>>;
   const game = games[slug];
   if (game) return { name: game.name, isTest: false };
   const test = readyTestFor(slug);
-  return test ? { name: test.title, isTest: true } : { name: slug, isTest: false };
+  if (test) return { name: test.title, isTest: true };
+  // A ready test removed from the code (2026-12-12) whose saved result is still on the server.
+  if (REMOVED_READY_TEST.test(slug)) return { name: 'اختبار جاهز محذوف', isTest: true };
+  return { name: slug, isTest: false };
 }
 
 const ORDER_PROMPT = /رتّ?ب/;

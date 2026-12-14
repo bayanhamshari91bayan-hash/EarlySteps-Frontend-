@@ -1,4 +1,4 @@
-import { CircleCheck, Puzzle, Shapes, Sparkles, Star, type LucideIcon } from 'lucide-react';
+import { CircleCheck, Shapes, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { getCategoryGradientClass } from '@/components/shared/CategoryTile';
@@ -9,7 +9,6 @@ import { LoadingState } from '@/components/shared/LoadingState';
 import { ServerImage } from '@/components/shared/ServerImage';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Feedback';
-import type { ActivityCategory } from '@/constants/activityCategories';
 import type { AppError } from '@/services/http/apiError';
 import { cx } from '@/utils/classNames';
 
@@ -17,10 +16,7 @@ import type { AssessmentScope, CategoryProgress } from '../state/assessmentRun';
 import type { AssessmentCategory } from '../types';
 
 import styles from './AssessmentCategoryPicker.module.css';
-
-/** Decorative colour + icon per card position (never tied to a category name). */
-const CARD_TONES: readonly ActivityCategory[] = ['reading', 'math', 'memory', 'writing', 'logic'];
-const CARD_ICONS: readonly LucideIcon[] = [Puzzle, Shapes, Star, Sparkles];
+import { categoryDecor } from './categoryDecor';
 
 /** Key of the single start action. */
 export const PLAY_ALL = 'all';
@@ -116,8 +112,7 @@ export function AssessmentCategoryPicker({
         <ul className={styles.grid} aria-labelledby="assessment-pick-title">
           {cards.map(({ category, progress }, index) => {
             const state = cardState(progress);
-            const Icon = CARD_ICONS[index % CARD_ICONS.length] ?? Puzzle;
-            const tone = CARD_TONES[index % CARD_TONES.length] ?? 'neutral';
+            const { Icon, tone } = categoryDecor(index);
             const describedBy = `cat-${category.id}-desc`;
             return (
               <li key={category.id}>

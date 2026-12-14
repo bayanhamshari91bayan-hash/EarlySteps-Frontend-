@@ -171,12 +171,12 @@ describe('role area routing', () => {
     expect(within(desktopNav).queryByText('قريباً')).not.toBeInTheDocument();
   });
 
-  it('shows no Early Step logo and no notifications icon in the parent area', async () => {
+  it('shows the Early Steps logo and name but no notifications icon in the parent area', async () => {
     renderAt(ROUTE_PATHS.parentDashboard);
     await screen.findByRole('heading', { level: 1, name: /محمد أحمد/ });
 
-    expect(screen.queryByRole('img', { name: /Early Step/i })).not.toBeInTheDocument();
-    expect(screen.queryByText('Early Step')).not.toBeInTheDocument();
+    // Client request 2026-12-12: the parent sees the project name and logo too.
+    expect(screen.getAllByText('Early Steps').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'الإشعارات (قريباً)' })).not.toBeInTheDocument();
   });
 
@@ -186,7 +186,7 @@ describe('role area routing', () => {
       renderAt(getAreaPaths(role).dashboard);
       await screen.findAllByRole('navigation', { name: 'القائمة الرئيسية' });
 
-      expect(screen.getAllByText('Early Step').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Early Steps').length).toBeGreaterThan(0);
       expect(screen.queryByRole('button', { name: /الإشعارات/ })).not.toBeInTheDocument();
     },
   );

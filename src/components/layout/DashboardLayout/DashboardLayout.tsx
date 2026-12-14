@@ -24,7 +24,7 @@ export interface DashboardLayoutProps {
   headerActions?: ReactNode;
   /** Bottom of the sidebar (e.g. logout). */
   sidebarFooter?: ReactNode;
-  /** False hides the Early Step logo in the sidebar and the mobile header (Parent area). */
+  /** False hides the Early Steps logo in the sidebar and the mobile header (Parent area). */
   showBrand?: boolean;
   /** Account menu shown in the top bar (desktop) and the mobile header (compact). */
   accountMenu?: ReactNode;

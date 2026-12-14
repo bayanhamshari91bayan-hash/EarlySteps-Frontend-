@@ -1,0 +1,128 @@
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.prompt {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+  text-align: center;
+}
+
+.prompt strong {
+  color: var(--color-primary-strong);
+}
+
+.status {
+  margin: 0;
+  min-block-size: 1.5em;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+/* A sky with grassy ledges; stars sit at three heights like platforms. */
+.sky {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-4);
+  min-block-size: 16rem;
+  margin: 0;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  border-radius: var(--radius-xl);
+  background:
+    linear-gradient(180deg, transparent calc(100% - 1.25rem), #2f6f3e calc(100% - 1.25rem)),
+    linear-gradient(180deg, #4fc3f7, #b3e5fc);
+  list-style: none;
+}
+
+.sky li[data-shelf='1'] {
+  margin-block-end: 3.5rem;
+}
+
+.sky li[data-shelf='2'] {
+  margin-block-end: 7rem;
+}
+
+.star {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(4rem, 16vw, 5.5rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+/* The star shape is a layer, so the button keeps a visible focus ring. */
+.star::before {
+  position: absolute;
+  inset: 0;
+  background: #ffd54f;
+  clip-path: polygon(
+    50% 0%,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+  content: '';
+}
+
+.star span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 2.2em;
+  margin-block-start: 0.4em;
+  padding: 0.1em 0.25em;
+  border-radius: var(--radius-xs);
+  background: #fffdf5;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+}
+
+.star:hover {
+  transform: scale(1.08);
+}
+
+.star:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.wiggle {
+  animation: wiggle 0.4s ease;
+}
+
+@keyframes wiggle {
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .wiggle {
+    transition: none;
+    animation: none;
+  }
+}

@@ -140,6 +140,21 @@ describe('InitialAssessmentAdminPage (1. categories → 2. activities, client re
     expect(await screen.findByRole('checkbox', { name })).toBeChecked();
   });
 
+  it('lists an old chosen test the app no longer has, and removes it from the assessment', async () => {
+    mockAssessmentGames.push({ categoryId: MOCK_CATEGORY_IDS.reading, slug: 'old-letters-test' });
+    renderContent(ADMIN_PATHS.initialAssessment);
+    const stale = await screen.findByRole('list', { name: /^عناصر قديمة/ });
+    expect(within(stale).getByText('old-letters-test')).toBeInTheDocument();
+    expect(screen.getByText(/وتمنع إنهاء التقييم، في:/)).toBeInTheDocument();
+    await userEvent.click(within(stale).getByRole('button', { name: 'إزالة من التقييم' }));
+    await waitFor(() => {
+      expect(mockAssessmentGames).toHaveLength(0);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('list', { name: /^عناصر قديمة/ })).not.toBeInTheDocument();
+    });
+  });
+
   it('keeps the ready choice on this browser, and says so, on a server without the games endpoint', async () => {
     server.use(
       http.get(apiUrl('initial-assessment/games'), () =>

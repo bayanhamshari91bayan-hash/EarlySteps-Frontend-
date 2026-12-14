@@ -1,7 +1,7 @@
 import type { Difficulty, MemoryPairsLevel, Visual } from '../types';
 
 /**
- * Early Step educational content (product-owned, not student data) for «لعبة الذاكرة».
+ * Early Steps educational content (product-owned, not student data) for «لعبة الذاكرة».
  * Easy: identical animals · medium: letter ↔ picture starting with it · hard: number ↔ quantity.
  */
 const same = (id: string, visual: Visual) => ({ id, a: visual, b: visual });

@@ -394,8 +394,9 @@ describe('Plan game player — the five real games (client revision 2026-11)', (
     serveGame({ slug: null, questions: [] });
     renderPlayer();
 
+    // «اصطد الهدف» since 2026-12-12 («لعبة الذاكرة» is no longer offered).
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'لعبة الذاكرة' }),
+      await screen.findByRole('heading', { level: 2, name: 'اصطد الهدف' }),
     ).toBeInTheDocument();
   });
 

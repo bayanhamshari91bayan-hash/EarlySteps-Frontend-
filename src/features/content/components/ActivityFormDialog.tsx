@@ -7,7 +7,7 @@ import {
   DOMAIN_LABELS,
   LEARNING_GAME_LIST,
   levelsText,
-  REAL_GAME_LIST,
+  OFFERED_REAL_GAME_LIST,
   resolveGameTemplate,
   resolveLearningGame,
   resolveRealGame,
@@ -55,7 +55,7 @@ function learningOption(game: LearningGameDefinition): GameTypeOption {
 
 const REAL_GAME_OPTIONS: readonly GameTypeOption[] = [
   ...LEARNING_GAME_LIST.map(learningOption),
-  ...REAL_GAME_LIST.map((game) => ({
+  ...OFFERED_REAL_GAME_LIST.map((game) => ({
     slug: game.slug,
     name: game.name,
     description: game.tagline,

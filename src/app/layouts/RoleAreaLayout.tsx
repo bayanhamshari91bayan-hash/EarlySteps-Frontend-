@@ -28,7 +28,8 @@ export function RoleAreaLayout({ role }: RoleAreaLayoutProps) {
   // The Super Admin and Admin areas have no messages entry (Admin: client revision 2026-12-10).
   const unreadMessages = useUnreadMessagesCount(role !== 'SuperAdmin' && role !== 'Admin');
   // Client revisions 2026-10: no notifications icon in any area (the backend has no
-  // notifications API); the Parent area also has no logo.
+  // notifications API). The logo and name show in every area, the Parent too (client request
+  // 2026-12-12, replacing the 2026-10 "no logo for the Parent").
   const name = session?.user.name ?? '';
   const roleLabel = ROLE_LABELS[role];
   return (
@@ -36,7 +37,6 @@ export function RoleAreaLayout({ role }: RoleAreaLayoutProps) {
       navItems={getNavigation(role, unreadMessages)}
       // No sidebar user card for any role: the name is in the top-bar account menu
       // (client revision 2026-12-10).
-      showBrand={role !== 'Parent'}
       tone={ROLE_TONES[role]}
       // Client revision 2026-12-10: «تغيير كلمة المرور» and logout live in the account menu
       // (click the name or avatar in the top bar), for every role.

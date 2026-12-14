@@ -1,6 +1,7 @@
 import { Lightbulb, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { startBackgroundMusic, stopBackgroundMusic } from '@/components/players/backgroundMusic';
 import { cx } from '@/utils/classNames';
 
 import type { PlayMode } from '../types';
@@ -57,7 +58,8 @@ export interface GameFrameProps {
 /**
  * The shared frame of a learning game: the place (environment), the instruction with optional
  * Arabic audio and volume, round progress (numbers + shapes, never colour only), a progressive
- * hint button in training mode only, and a polite live region for gentle feedback.
+ * hint button in training mode only, a soft background tune (muted with the sound switch), and a
+ * polite live region for gentle feedback.
  */
 export function GameFrame({
   scene,
@@ -81,6 +83,23 @@ export function GameFrame({
     setHint({ instruction, level });
   };
   useEffect(() => stopSpeech, []);
+  // A soft background tune starts with the child's first touch (browsers block sound before
+  // that) and follows the mute switch and volume.
+  const [musicStarted, setMusicStarted] = useState(false);
+  useEffect(() => {
+    if (musicStarted && !settings.muted && settings.volume > 0) {
+      startBackgroundMusic(settings.volume);
+    } else {
+      stopBackgroundMusic();
+    }
+  }, [musicStarted, settings.muted, settings.volume]);
+  useEffect(() => stopBackgroundMusic, []);
+  const startMusic = () => {
+    if (musicStarted) return;
+    setMusicStarted(true);
+    // Start inside the touch itself so the browser allows the sound.
+    if (!settings.muted && settings.volume > 0) startBackgroundMusic(settings.volume);
+  };
 
   const listen = () => {
     if (settings.muted) {
@@ -91,7 +110,13 @@ export function GameFrame({
   const visibleHint = hintLevel > 0 ? hints[Math.min(hintLevel, hints.length) - 1] : undefined;
 
   return (
-    <section className={styles.frame} data-scene={scene} aria-label={place}>
+    <section
+      className={styles.frame}
+      data-scene={scene}
+      aria-label={place}
+      onPointerDownCapture={startMusic}
+      onKeyDownCapture={startMusic}
+    >
       <header className={styles.frameBar}>
         <span className={styles.place}>{place}</span>
         {step ? (

@@ -96,14 +96,20 @@ export function LearningGameSession({
     run.current += 1;
     setPhase({ kind: 'play', run: run.current });
   };
+  const doneRef = useRef(onDone);
+  useEffect(() => {
+    doneRef.current = onDone;
+  }, [onDone]);
   const complete = useCallback((summary: readonly SessionFigure[]) => {
     stopSpeech();
-    setPhase({
-      kind: 'end',
-      summary,
-      seconds: Math.round((performance.now() - started.current) / 1000),
-      rounds: rounds.current,
-    });
+    const seconds = Math.round((performance.now() - started.current) / 1000);
+    // Initial assessment (client revision 2026-12-12): no end screen with figures or play time —
+    // the result is handed over at once and the next step follows.
+    if (doneRef.current) {
+      doneRef.current(summary, seconds, rounds.current);
+      return;
+    }
+    setPhase({ kind: 'end', summary, seconds, rounds: rounds.current });
   }, []);
 
   const Icon = game.icon;

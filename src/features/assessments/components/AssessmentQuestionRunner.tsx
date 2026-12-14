@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 
 import {
   AnswerTile,
+  questionSpeech,
+  ReadAloudButton,
   CHOICE_HINTS,
-  FeedbackMessage,
   nextChoiceSelection,
   QuestionProgress,
   toChoiceAnswer,
@@ -20,12 +21,11 @@ import { Card } from '@/components/ui/Card';
 import { ServerImage } from '@/components/shared/ServerImage';
 
 import { useSubmitAnswer } from '../api/assessmentMutations';
-import { isAnswerable } from '../state/assessmentRun';
-import type { AssessmentQuestion } from '../types';
+import { belongsTo, isAnswerable } from '../state/assessmentRun';
+import type { AssessmentCategory, AssessmentQuestion } from '../types';
 
 import styles from './AssessmentQuestionRunner.module.css';
-
-const ANSWER_CHOSEN = 'رائع! تم اختيار إجابتك';
+import { CategoryIntro } from './CategoryIntro';
 
 /** The questions a run went through: all of them (answered or skipped) and the answered ones. */
 export interface RunProgress {
@@ -47,6 +47,13 @@ export interface AssessmentQuestionRunnerProps {
    * and the next question follows at once.
    */
   onLocalAnswer?: (answer: ChoiceAnswer) => void;
+  /**
+   * The assessment's categories, in order, and the ones already introduced: before the first
+   * question of a category not yet introduced the child sees its name and icon (2026-12-12).
+   */
+  categories?: readonly AssessmentCategory[];
+  introduced?: ReadonlySet<string>;
+  onIntroduce?: (categoryId: string) => void;
 }
 
 function tileState(optionId: string, selection: readonly string[]): AnswerTileState {
@@ -65,6 +72,9 @@ export function AssessmentQuestionRunner({
   onExit,
   finishLabel = 'إنهاء التقييم',
   onLocalAnswer,
+  categories = [],
+  introduced,
+  onIntroduce,
 }: AssessmentQuestionRunnerProps) {
   const [index, setIndex] = useState(0);
   const [selection, setSelection] = useState<string[]>([]);
@@ -77,11 +87,29 @@ export function AssessmentQuestionRunner({
   const question = questions[index];
   const isLast = index === total - 1;
 
+  const categoryIndex = question
+    ? categories.findIndex((category) => belongsTo(question, category))
+    : -1;
+  const category = categories[categoryIndex];
+  const showIntro =
+    category !== undefined && introduced !== undefined && !introduced.has(category.id);
+
   useEffect(() => {
-    if (index > 0) promptRef.current?.focus();
-  }, [index]);
+    if (index > 0 && !showIntro) promptRef.current?.focus();
+  }, [index, showIntro]);
 
   if (!question) return null;
+  if (showIntro) {
+    return (
+      <CategoryIntro
+        category={category}
+        index={categoryIndex}
+        onStart={() => {
+          onIntroduce?.(category.id);
+        }}
+      />
+    );
+  }
   const supported = isAnswerable(question);
   const { type } = question;
   const answer =
@@ -99,14 +127,10 @@ export function AssessmentQuestionRunner({
     setIndex(index + 1);
   };
 
-  const sendAndAdvance = () => {
-    if (!supported) {
-      advance(answered);
-      return;
-    }
-    if (answer === null || sending.current) return;
+  const send = (choice: ChoiceAnswer | null) => {
+    if (choice === null || sending.current) return;
     if (onLocalAnswer) {
-      onLocalAnswer(answer);
+      onLocalAnswer(choice);
       const next = [...answered, question.id];
       setAnswered(next);
       advance(next);
@@ -114,7 +138,7 @@ export function AssessmentQuestionRunner({
     }
     sending.current = true;
     submit.mutate(
-      { assessmentId, answer },
+      { assessmentId, answer: choice },
       {
         onError: () => {
           sending.current = false;
@@ -128,6 +152,29 @@ export function AssessmentQuestionRunner({
       },
     );
   };
+
+  const sendAndAdvance = () => {
+    if (!supported) {
+      advance(answered);
+      return;
+    }
+    send(answer);
+  };
+
+  /**
+   * Client revision 2026-12-12: no score, no stars, no "answer chosen" step — a single choice (or
+   * a complete order) is sent at once and the next question appears. Multi-select keeps «التالي»
+   * because only the child knows when the selection is complete.
+   */
+  const choose = (optionId: string) => {
+    if (type === null) return;
+    const next = nextChoiceSelection(type, selection, optionId);
+    setSelection(next);
+    const isComplete =
+      type === 'SingleChoice' || (type === 'Sequence' && next.length === question.options.length);
+    if (isComplete) send(toChoiceAnswer(question.id, type, question.options.length, next));
+  };
+  const showAction = !supported || type === 'MultiSelect' || submit.isError;
 
   let actionLabel = 'تخطّي السؤال';
   if (supported) actionLabel = isLast ? finishLabel : 'التالي';
@@ -156,10 +203,7 @@ export function AssessmentQuestionRunner({
       </div>
 
       <Card className={styles.card}>
-        <Guide
-          stars={answered.length}
-          instruction={type === null ? 'اختر إجابتك' : CHOICE_HINTS[type]}
-        />
+        <Guide instruction={type === null ? 'اختر إجابتك' : CHOICE_HINTS[type]} />
         <div aria-hidden="true" className={styles.journey}>
           <svg
             viewBox="0 0 64 50"
@@ -178,6 +222,12 @@ export function AssessmentQuestionRunner({
         <p ref={promptRef} tabIndex={-1} className={styles.prompt}>
           {question.text}
         </p>
+        <ReadAloudButton
+          text={questionSpeech(
+            question.text,
+            question.options.map((option) => option.text),
+          )}
+        />
         <ServerImage
           path={question.imageUrl}
           mediaKey={mediaKeys.question(question.id)}
@@ -203,7 +253,7 @@ export function AssessmentQuestionRunner({
                     state={tileState(option.id, selection)}
                     disabled={submit.isPending}
                     onClick={() => {
-                      setSelection(nextChoiceSelection(type, selection, option.id));
+                      choose(option.id);
                     }}
                   />
                 );
@@ -229,7 +279,6 @@ export function AssessmentQuestionRunner({
                 disabled={submit.isPending}
               />
             )}
-            <FeedbackMessage kind={answer === null ? null : 'info'} text={ANSWER_CHOSEN} />
           </>
         ) : (
           <Alert tone="warning">
@@ -245,18 +294,20 @@ export function AssessmentQuestionRunner({
         ) : null}
         <ApiErrorAlert error={submit.error} />
 
-        <div className={styles.actions}>
-          <Button
-            size="lg"
-            disabled={supported && answer === null}
-            isLoading={submit.isPending}
-            iconStart={supported ? undefined : <SkipForward aria-hidden="true" />}
-            iconEnd={isLast ? <Flag aria-hidden="true" /> : <ArrowLeft aria-hidden="true" />}
-            onClick={sendAndAdvance}
-          >
-            {actionLabel}
-          </Button>
-        </div>
+        {showAction ? (
+          <div className={styles.actions}>
+            <Button
+              size="lg"
+              disabled={supported && answer === null}
+              isLoading={submit.isPending}
+              iconStart={supported ? undefined : <SkipForward aria-hidden="true" />}
+              iconEnd={isLast ? <Flag aria-hidden="true" /> : <ArrowLeft aria-hidden="true" />}
+              onClick={sendAndAdvance}
+            >
+              {actionLabel}
+            </Button>
+          </div>
+        ) : null}
       </Card>
     </section>
   );

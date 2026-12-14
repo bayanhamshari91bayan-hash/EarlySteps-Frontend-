@@ -4,6 +4,8 @@ export { FeedbackMessage, type FeedbackKind, type FeedbackMessageProps } from '.
 export { PlayerBanner, type PlayerBannerProps } from './PlayerBanner';
 export { PlayerShell, type PlayerShellProps, type PlayerTopBarProps } from './PlayerShell';
 export { QuestionProgress, type QuestionProgressProps } from './QuestionProgress';
+export { ReadAloudButton, type ReadAloudButtonProps } from './ReadAloudButton';
+export { questionSpeech } from './questionSpeech';
 export { ResultPanel, type ResultPanelProps } from './ResultPanel';
 export { SoundToggle, type SoundToggleProps } from './SoundToggle';
 export { StarRating, type StarRatingProps } from './StarRating';

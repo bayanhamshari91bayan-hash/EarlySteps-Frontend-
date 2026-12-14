@@ -192,38 +192,40 @@ describe('ActivitiesPage', () => {
       renderContent(`${ADMIN_PATHS.activities}?type=game`);
 
       const templates = await screen.findByRole('list', { name: 'قوالب الألعاب' });
-      // Client revision 2026-11: only the five real games are offered for new games.
+      // Only the real games still offered (2026-12-12: no «لعبة الذاكرة» / «رتّب وطابق»).
       expect(
         within(templates)
           .getAllByRole('heading', { level: 2 })
           .map((item) => item.textContent),
-      ).toEqual(['لعبة الذاكرة', 'رتّب وطابق', 'اصطد الهدف', 'قطار الترتيب', 'متاهة التعلم']);
+      ).toEqual(['اصطد الهدف', 'قطار الترتيب', 'متاهة التعلم']);
       expect(within(templates).queryByText('صيد الحروف')).not.toBeInTheDocument();
       await userEvent.click(
-        within(templates).getByRole('button', { name: 'إنشاء لعبة من قالب لعبة الذاكرة' }),
+        within(templates).getByRole('button', { name: 'إنشاء لعبة من قالب اصطد الهدف' }),
       );
 
       const dialog = screen.getByRole('dialog', { name: 'إضافة لعبة' });
       const types = within(dialog).getByRole('group', { name: 'نوع اللعبة' });
-      // The 22 offered learning games (client list 2026-12-09) + the five real games.
-      expect(within(types).getAllByRole('radio')).toHaveLength(27);
-      expect(within(types).getByRole('radio', { name: /^لعبة الذاكرة/ })).toBeChecked();
+      // The 25 offered learning games (client list 2026-12-09 + 3 number games) + three real games.
+      expect(within(types).getAllByRole('radio')).toHaveLength(28);
+      expect(within(types).queryByRole('radio', { name: /^لعبة الذاكرة/ })).not.toBeInTheDocument();
+      expect(within(types).queryByRole('radio', { name: /^رتّب وطابق/ })).not.toBeInTheDocument();
+      expect(within(types).getByRole('radio', { name: /^اصطد الهدف/ })).toBeChecked();
       expect(within(dialog).getByText(/ولا تحتاج إلى أسئلة/)).toBeInTheDocument();
-      expect(within(dialog).getByLabelText(/المعرّف المختصر/)).toHaveValue('memory-pairs');
+      expect(within(dialog).getByLabelText(/المعرّف المختصر/)).toHaveValue('target-catch');
       // No levels (client request 2026-12-11): a learning game shows its ages, never a level picker.
       await userEvent.click(within(types).getByRole('radio', { name: /^مغامرة الحروف/ }));
       expect(within(dialog).queryByLabelText('مستوى اللعبة')).not.toBeInTheDocument();
       expect(within(dialog).getByText(/تناسب: 4–10 سنوات/)).toBeInTheDocument();
       expect(within(dialog).queryByText(/تأسيسي|متوسط|متقدم/)).not.toBeInTheDocument();
-      await userEvent.click(within(types).getByRole('radio', { name: /^لعبة الذاكرة/ }));
-      await userEvent.type(within(dialog).getByLabelText(/عنوان النشاط/), 'ذاكرة الحيوانات');
+      await userEvent.click(within(types).getByRole('radio', { name: /^اصطد الهدف/ }));
+      await userEvent.type(within(dialog).getByLabelText(/عنوان النشاط/), 'اصطد الحيوانات');
       await userEvent.selectOptions(within(dialog).getByLabelText(/^التصنيف/), 'الحروف والقراءة');
       await userEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
 
       await waitFor(() => {
-        expect(received?.get('Slug')).toBe('memory-pairs');
+        expect(received?.get('Slug')).toBe('target-catch');
       });
-      expect(received?.get('Title')).toBe('ذاكرة الحيوانات');
+      expect(received?.get('Title')).toBe('اصطد الحيوانات');
     });
 
     it('keeps a suffix when switching between the visual game cards', async () => {

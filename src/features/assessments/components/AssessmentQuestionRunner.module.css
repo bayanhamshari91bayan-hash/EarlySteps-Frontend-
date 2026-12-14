@@ -137,3 +137,45 @@
     transition: inset-inline-start 0.3s ease-out;
   }
 }
+
+/* Category intro before its questions: big icon + name (client revision 2026-12). */
+.intro {
+  align-items: center;
+  padding-block: var(--space-10);
+  text-align: center;
+}
+
+.introIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 8rem;
+  block-size: 8rem;
+  overflow: hidden;
+  border-radius: 50%;
+  color: var(--color-text-on-dark);
+  box-shadow: var(--shadow-raised);
+}
+
+.introIcon svg {
+  inline-size: 4rem;
+  block-size: 4rem;
+}
+
+.introImage {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.introTitle {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-primary);
+}
+
+.introTitle:focus {
+  outline: none;
+}

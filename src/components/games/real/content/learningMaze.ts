@@ -1,7 +1,7 @@
 import type { Difficulty, MazeLevel } from '../types';
 
 /**
- * Early Step educational content for «متاهة التعلم». Grid cells: `#` wall, `.` path, `S` start,
+ * Early Steps educational content for «متاهة التعلم». Grid cells: `#` wall, `.` path, `S` start,
  * `A`–`C` targets. Every target is reachable; only `correct` ends the game.
  */
 export const MAZE_LEVELS: Readonly<Record<Difficulty, MazeLevel>> = {

@@ -1,4 +1,4 @@
-import { readyTestFor } from '@/components/games';
+import type { ReadyTest } from '@/components/games';
 
 import {
   isReadyAnswerCorrect,
@@ -48,17 +48,57 @@ describe('scoreFromSummary (a learning game’s end figures → 0–100)', () =>
   });
 });
 
+/**
+ * The app ships no ready tests since 2026-12-12 (tests come from the server); the runner's grading
+ * is still checked on a neutral fixture so a ready test added later is graded like the backend.
+ */
+const test: ReadyTest = {
+  slug: 'fixture-test',
+  domain: 'letters',
+  title: 'اختبار تجريبي',
+  description: '',
+  questions: [
+    {
+      text: 'سؤال 1',
+      type: 'SingleChoice',
+      options: [
+        { text: 'خيار 1', isCorrect: false, correctOrder: null },
+        { text: 'خيار 2', isCorrect: true, correctOrder: null },
+        { text: 'خيار 3', isCorrect: false, correctOrder: null },
+      ],
+    },
+    {
+      text: 'سؤال 2',
+      type: 'MultiSelect',
+      options: [
+        { text: 'خيار 1', isCorrect: true, correctOrder: null },
+        { text: 'خيار 2', isCorrect: false, correctOrder: null },
+        { text: 'خيار 3', isCorrect: true, correctOrder: null },
+        { text: 'خيار 4', isCorrect: false, correctOrder: null },
+      ],
+    },
+    {
+      text: 'سؤال 3',
+      type: 'Sequence',
+      options: [
+        { text: 'ثالث', isCorrect: false, correctOrder: 3 },
+        { text: 'أول', isCorrect: false, correctOrder: 1 },
+        { text: 'ثانٍ', isCorrect: false, correctOrder: 2 },
+      ],
+    },
+  ],
+};
+
 describe('ready tests in the assessment', () => {
-  const test = readyTestFor('letters-test-1');
-  if (!test) throw new Error('ready test missing');
   const item = { categoryId: 'cat-1', categoryName: 'الحروف', slug: test.slug };
   const [single, multi, sequence] = readyTestQuestions(test, item);
   if (!single || !multi || !sequence) throw new Error('questions missing');
   const ids = (question: typeof single, ...indexes: number[]) =>
     indexes.map((index) => question.options[index]?.id ?? '');
 
-  it('resolves slugs to a ready test, a learning game, or nothing', () => {
-    expect(resolveAssessmentGame('letters-test-1')?.kind).toBe('test');
+  it('resolves slugs to a learning game, or nothing', () => {
+    // The removed ready tests (2026-12-12) resolve to nothing and are skipped.
+    expect(resolveAssessmentGame('letters-test-1')).toBeNull();
     expect(resolveAssessmentGame('math-balance')?.kind).toBe('game');
     expect(resolveAssessmentGame('no-such-game')).toBeNull();
   });
@@ -78,7 +118,7 @@ describe('ready tests in the assessment', () => {
     expect(
       isReadyAnswerCorrect(test, { questionId: multi.id, selectedOptionIds: ids(multi, 0) }),
     ).toBe(false);
-    // Shown as «م ق ل»; «قلم» is ق (1) → ل (2) → م (0).
+    // Shown as «ثالث أول ثانٍ»; the right order is أول (1) → ثانٍ (2) → ثالث (0).
     expect(
       isReadyAnswerCorrect(test, {
         questionId: sequence.id,
